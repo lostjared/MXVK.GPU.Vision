@@ -1,0 +1,59 @@
+/* Timeline controls in the bundled black and red theme */
+QDialog#visionTimeline QWidget#effectsPage,
+QDialog#visionTimeline QWidget#propertiesPage {
+    background-color: #0f0f0f;
+}
+QDialog#visionTimeline QTabBar::tab {
+    padding: 5px 10px;
+}
+QDialog#visionTimeline QDockWidget {
+    background-color: #151515;
+    color: #e6e6e6;
+}
+QDialog#visionTimeline QDockWidget::title {
+    background-color: #1c1c1c;
+    border-bottom: 1px solid #333333;
+    text-align: left;
+    padding: 5px;
+}
+QDialog#visionTimeline QDockWidget::close-button,
+QDialog#visionTimeline QDockWidget::float-button {
+    background: #999999;
+    border-radius: 2px;
+}
+QDialog#visionTimeline QDockWidget::close-button:hover,
+QDialog#visionTimeline QDockWidget::float-button:hover {
+    background: #e6e6e6;
+}
+QDialog#visionTimeline QMainWindow::separator:hover {
+    background-color: #b71c1c;
+}
+QDialog#visionTimeline QPushButton:checked {
+    background-color: #b71c1c;
+    border-color: #d32f2f;
+}
+QDialog#visionTimeline QListView::item:selected {
+    background-color: #b71c1c;
+    color: #ffffff;
+}
+QDialog#visionTimeline QHeaderView::section {
+    background-color: #1c1c1c;
+    color: #f2f2f2;
+    border: 1px solid #333333;
+    padding: 4px;
+}
+QDialog#visionTimeline QTableWidget {
+    background-color: #121212;
+    alternate-background-color: #1c1c1c;
+    color: #ffffff;
+    gridline-color: #333333;
+    selection-background-color: #b71c1c;
+}
+QLabel#timelinePreview {
+    background-color: #000000;
+    color: #e6e6e6;
+}
+QScrollArea#timelineScroll, QScrollArea#timelineScroll > QWidget {
+    background-color: #0f0f0f;
+    border: none;
+}

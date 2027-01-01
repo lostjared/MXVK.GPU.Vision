@@ -20,6 +20,7 @@ if(in_legacy)
     message(FATAL_ERROR "The staging directory resolves inside ACMX2")
 endif()
 set(out "${STAGE}/interface")
+include("${CMAKE_CURRENT_LIST_DIR}/timeline-style.cmake")
 configure_file("${CMAKE_CURRENT_LIST_DIR}/vision_backend.hpp" "${out}/vision_backend.hpp" COPYONLY)
 configure_file("${legacy}/shader_selection_shm.hpp" "${STAGE}/shader_selection_shm.hpp" COPYONLY)
 foreach(ext desktop png)
@@ -47,7 +48,7 @@ file(GLOB inputs ${track} RELATIVE "${legacy}/interface"
     "${legacy}/interface/icons/timeline/*.png"
     "${legacy}/interface/midi-map/*.cpp" "${legacy}/interface/midi-map/*.hpp")
 list(APPEND inputs CMakeLists.txt pcons-build.py cmake_uninstall.cmake.in
-    qresource.qrc stylesheet.qss
+    qresource.qrc
     midi-map/CMakeLists.txt midi-map/cmake_uninstall.cmake.in)
 foreach(path IN LISTS inputs)
     set(src "${legacy}/interface/${path}")
@@ -59,6 +60,9 @@ foreach(path IN LISTS inputs)
         set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${src}")
     endif()
     file(READ "${src}" text)
+    if(path MATCHES "^timeline-.*[.]cpp$")
+        vision_style_timeline("${path}")
+    endif()
     if(path STREQUAL "CMakeLists.txt" OR path STREQUAL "pcons-build.py")
         string(REPLACE "ACMX2 Qt 6 interface" "MXVK GPU Vision Qt 6 interface" text "${text}")
         string(REPLACE "/opt/acmx" "/opt/mxvk-vision" text "${text}")
