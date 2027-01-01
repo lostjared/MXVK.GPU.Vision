@@ -49,10 +49,6 @@ QDialog#visionTimeline QTableWidget {
     gridline-color: #333333;
     selection-background-color: #b71c1c;
 }
-QLabel#timelinePreview {
-    background-color: #000000;
-    color: #e6e6e6;
-}
 QScrollArea#timelineScroll, QScrollArea#timelineScroll > QWidget {
     background-color: #0f0f0f;
     border: none;

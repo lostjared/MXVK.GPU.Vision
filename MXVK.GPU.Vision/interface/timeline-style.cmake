@@ -29,8 +29,10 @@ function(vision_style_timeline source)
         string(REPLACE [[keys->bind("Export", "Render timeline"]]
             [[export_video->setObjectName("btnPrimary");
             keys->bind("Export", "Render timeline"]] text "${text}")
+        # Keep the video surround black even when a custom theme replaces the application stylesheet.
         string(REPLACE [[monitor->setWordWrap(true);]]
             [[monitor->setObjectName("timelinePreview");
+            monitor->setStyleSheet("QLabel#timelinePreview {background:#000000; color:#e6e6e6;}");
             monitor->setWordWrap(true);]] text "${text}")
         string(REPLACE [[scroll->viewport()->setStyleSheet("background:#141820;");]]
             [[scroll->setObjectName("timelineScroll");]] text "${text}")
