@@ -33,6 +33,7 @@ foreach(ext rc ico)
     configure_file("${icon}" "${out}/midi-map/win-icon.${ext}" COPYONLY)
 endforeach()
 configure_file("${CMAKE_CURRENT_LIST_DIR}/../version_info.hpp" "${out}/vision_version.hpp" COPYONLY)
+configure_file("${CMAKE_CURRENT_LIST_DIR}/timeline-panel-widths.hpp" "${out}/timeline-panel-widths.hpp" COPYONLY)
 configure_file("${CMAKE_CURRENT_LIST_DIR}/vision.hpp" "${out}/vision.hpp" COPYONLY)
 
 # Track edits to the original sources and resource files on the next build.
@@ -62,6 +63,12 @@ foreach(path IN LISTS inputs)
         string(REPLACE "ACMX2 Qt 6 interface" "MXVK GPU Vision Qt 6 interface" text "${text}")
         string(REPLACE "/opt/acmx" "/opt/mxvk-vision" text "${text}")
         string(REPLACE "acmx2_interface" "mxvk-gui" text "${text}")
+        if(path STREQUAL "CMakeLists.txt" AND NOT CMAKE_SCRIPT_MODE_FILE)
+            foreach(part MAJOR MINOR PATCH)
+                string(REGEX REPLACE "set\\(LAUNCHER_${part}_VERSION [0-9]+\\)"
+                    "set(LAUNCHER_${part}_VERSION ${PROJECT_VERSION_${part}})" text "${text}")
+            endforeach()
+        endif()
         string(REPLACE "acmx2-interface.desktop" "${app_id}.desktop" text "${text}")
         string(REPLACE [[${CMAKE_CURRENT_SOURCE_DIR}/../data/win-icon.png DESTINATION share/acmx2 RENAME acmx2.png]]
             "${app_id}.png DESTINATION share/icons/hicolor/512x512/apps" text "${text}")
@@ -87,6 +94,14 @@ foreach(path IN LISTS inputs)
             string(REPLACE [[QStringLiteral("acmxvk") : QStringLiteral("acmx2");
 #endif]] [[visionExecutable("mxvk-vision") : QStringLiteral("acmx2");
 #endif]] text "${text}")
+        elseif(path STREQUAL "timeline-workspace.hpp")
+            string(REPLACE "#include <QMainWindow>" "#include \"timeline-panel-widths.hpp\"" text "${text}")
+            string(REPLACE "bool first_show = true;" "TimelinePanelWidths panelWidths;\n        bool first_show = true;" text "${text}")
+        elseif(path STREQUAL "timeline-workspace.cpp")
+            string(REPLACE "resizeDocks({panels[0], panels[1], panels[2]}, {230, 600, 410}, Qt::Horizontal);"
+                "panelWidths.apply(this, panels);" text "${text}")
+            string(REPLACE "restoreState(data, layout_version)"
+                "panelWidths.restore(this, data, layout_version)" text "${text}")
         elseif(path STREQUAL "version_info.hpp")
             string(REGEX REPLACE [[#define VERSION_INFO "[^"]+"]]
                 [[#include "vision_version.hpp"
