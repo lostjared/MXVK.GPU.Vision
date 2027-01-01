@@ -10,7 +10,7 @@ file, or a live camera feed with creative effects. Combine programmable
 fragment and compute shaders, adjust their parameters live, and export
 the result as video or an image sequence.
 
-Use **`mxvk-gui`** to edit shaders, arrange a timeline, and control effects
+Use **`mxvk-gpu`** to edit shaders, arrange a timeline, and control effects
 with audio or MIDI. Use **`mxvk-vision`** for playback, batch processing, and
 headless rendering. Extend the application with GLSL shaders, custom uniforms,
 and [portable effect packs](MXVK.GPU.Vision/EFFECT_PACK_FORMAT.md).
@@ -188,7 +188,7 @@ executable, library, recent paths, and compatible controls separate.
 | [ACMX2](ACMX2/README.md) | OpenGL / libmx2 / SDL2 | Runtime GLSL fragment and compute shaders | Existing ACMX2 libraries, broad GPU compatibility, mature OpenGL workflows |
 | [MXVK GPU Vision](MXVK.GPU.Vision/README.md) | Vulkan / MXVK / SDL3 | Source manifests compiled incrementally to SPIR-V | Modern fragment/compute pipelines, HDR, advanced headless work, Deep Dream, and Stable Diffusion |
 
-Both engines share the same creative workflow through `mxvk-gui`. Select
+Both engines share the same creative workflow through `mxvk-gpu`. Select
 the renderer from the interface's **Backend** menu before choosing a library or
 running a session.
 
@@ -243,7 +243,7 @@ for the GPU filter and Deep Dream controls.
 | --- | --- |
 | `ACMX2/` | OpenGL engine, its backend documentation, runtime assets, shader packs, and models |
 | `MXVK.GPU.Vision/` | Vulkan engine, SPIR-V build workflow, AI integrations, and Vulkan backend documentation |
-| `MXVK.GPU.Vision/interface/` | Build mxvk-gui and the MIDI-map utility from the legacy Qt sources in `ACMX2/interface/` |
+| `MXVK.GPU.Vision/interface/` | Build mxvk-gpu and the MIDI-map utility from the legacy Qt sources in `ACMX2/interface/` |
 | `acidcam-gpu/` | Optional CUDA filter library and command-line filter utility |
 | `MXWrite/` | Repository-local FFmpeg video writer used by both engines |
 | `models/` and `MXVK.GPU.Vision/shaders/` | Shared model configurations and example GLSL assets |
@@ -273,13 +273,29 @@ cmake -S MXVK.GPU.Vision/interface -B build/interface -DCMAKE_BUILD_TYPE=Release
 cmake --build build/interface --parallel
 cmake --install build/interface
 "$prefix/bin/mxvk-vision" --help
-"$prefix/bin/mxvk-gui"
+"$prefix/bin/mxvk-gpu"
 ```
 
 The two executables share a prefix so the launcher can find the renderer
 and its resources in `share/mxvk-vision`. Add `-DBUILD_MIDI_MAP=ON` to the
 interface configuration to build the Qt 6 and RtMidi companion. The optional
 [ACMX2 engine](ACMX2/README.md#building) provides OpenGL compatibility.
+
+### macOS app bundle
+
+Build the project with Homebrew and Xcode command-line tools, then package the
+installed files with Python 3.10 or newer:
+
+```bash
+./build-project-macos-cmake.sh
+python3 bundle-macos.py
+open 'build/MXVK GPU Vision.app'
+```
+
+The app launches `mxvk-gpu` and includes the `mxvk-vision` CLI, the ACMX2
+backend, Qt, MoltenVK, FFmpeg, `glslc`, and the installed resources. The
+packager signs the app ad hoc with `codesign --sign -`. Use `--prefix` for a
+custom install directory and `--output` to choose a different `.app` path.
 
 ### Upgrading
 
@@ -385,7 +401,7 @@ executables, vcpkg runtime DLLs, Qt plugins, and data under
 
 ```powershell
 .\build-project-windows.ps1 -VcpkgRoot C:\vcpkg -DependencyPrefix "$HOME\mxvk-install"
-.\build\windows\install\bin\mxvk-gui.exe
+.\build\windows\install\bin\mxvk-gpu.exe
 ```
 
 For CUDA filters, install the NVIDIA CUDA Toolkit, use CUDA-enabled MXVK

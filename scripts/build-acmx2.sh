@@ -24,4 +24,4 @@ make -j$(nproc) && sudo make install
 cd ../../
 cmake -S MXVK.GPU.Vision/interface -B build/interface -DCMAKE_BUILD_TYPE=Release
 cmake --build build/interface --parallel "$(nproc)" && sudo cmake --install build/interface
-echo "Launch mxvk-gui and select the ACMX2 OpenGL backend."
+echo "Launch mxvk-gpu and select the ACMX2 OpenGL backend."

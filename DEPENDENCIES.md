@@ -159,7 +159,7 @@ rendering engines use C++20.
 
 | Target | Component(s) | Upstream license |
 | --- | --- | --- |
-| `mxvk-gui` | GPL-3.0 project code; Qt Core, Gui, Widgets, Concurrent, and Network (Qt 6 preferred; Qt 5.15 fallback) | Interface: GPL-3.0. Qt: commercial license or applicable open-source terms; common open-source Qt packages offer LGPL-3.0 and/or GPL terms. Confirm the exact Qt edition and modules distributed. |
+| `mxvk-gpu` | GPL-3.0 project code; Qt Core, Gui, Widgets, Concurrent, and Network (Qt 6 preferred; Qt 5.15 fallback) | Interface: GPL-3.0. Qt: commercial license or applicable open-source terms; common open-source Qt packages offer LGPL-3.0 and/or GPL terms. Confirm the exact Qt edition and modules distributed. |
 | `ACMX2/interface/midi-map` | GPL-3.0 project code; Qt 6 Widgets and RtMidi | Tool: GPL-3.0. Qt terms as above; custom permissive RtMidi license |
 | `ACMX2/shader_generator/shader_generator` | libcurl | curl license (MIT/X11-style permissive license) |
 

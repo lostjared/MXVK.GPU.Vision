@@ -6,7 +6,7 @@ MXVK GPU Vision is an open-source, real-time, GPU-accelerated visual processing
 application powered by Vulkan and the [MXVK engine](https://github.com/lostjared/MXVK).
 Use `mxvk-vision` to transform images, video, and live camera feeds, or
 [build the Qt interface](../README.md#build-overview) to work interactively
-in `mxvk-gui`. Extend your effects with programmable GLSL shaders, custom
+in `mxvk-gpu`. Extend your effects with programmable GLSL shaders, custom
 uniforms, and [effect packs](EFFECT_PACK_FORMAT.md).
 
 The six planned HDR increments and all ten planned Effect Pack implementation
@@ -3540,7 +3540,7 @@ fitted into a smaller window; the minimum remains 12 points.
 
 ## 3D model rendering
 
-3D rendering requires a window. Use `mxvk-gui` or run `mxvk-vision` without
+3D rendering requires a window. Use `mxvk-gpu` or run `mxvk-vision` without
 `--headless` or `--silent`.
 
 Enable the MXVK model renderer with `--enable-3d`. Without `--model`, MXVK GPU Vision

@@ -16,24 +16,24 @@ cp "$ICON_SRC" "$ICON_PATH"
 echo "Installed icon to $ICON_PATH"
 
 # Export the Qt interface
-distrobox-export --bin "$(command -v mxvk-gui)" \
+distrobox-export --bin "$(command -v mxvk-gpu)" \
     --export-path "$HOME/.local/bin"
 
 # Create a .desktop file for the interface
 DESKTOP_DIR="$HOME/.local/share/applications"
 mkdir -p "$DESKTOP_DIR"
-cat > "$DESKTOP_DIR/mxvk-gui.desktop" << EOF
+cat > "$DESKTOP_DIR/mxvk-gpu.desktop" << EOF
 [Desktop Entry]
 Name=MXVK GPU Vision
 Comment=MXVK GPU Vision GPU Shader Effects Interface
-Exec=$HOME/.local/bin/mxvk-gui
+Exec=$HOME/.local/bin/mxvk-gpu
 Icon=$ICON_PATH
 Terminal=false
 Type=Application
 Categories=AudioVideo;Graphics;
 Keywords=shader;gpu;video;effects;cuda;
 EOF
-echo "Created $DESKTOP_DIR/mxvk-gui.desktop"
+echo "Created $DESKTOP_DIR/mxvk-gpu.desktop"
 
 # Export the MIDI map tool
 distrobox-export --bin "$(command -v midi-map)" \

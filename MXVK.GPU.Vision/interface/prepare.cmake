@@ -74,7 +74,7 @@ foreach(path IN LISTS inputs)
     if(path STREQUAL "CMakeLists.txt" OR path STREQUAL "pcons-build.py")
         string(REPLACE "ACMX2 Qt 6 interface" "MXVK GPU Vision Qt 6 interface" text "${text}")
         string(REPLACE "/opt/acmx" "/opt/mxvk-vision" text "${text}")
-        string(REPLACE "acmx2_interface" "mxvk-gui" text "${text}")
+        string(REPLACE "acmx2_interface" "mxvk-gpu" text "${text}")
         if(path STREQUAL "CMakeLists.txt" AND NOT CMAKE_SCRIPT_MODE_FILE)
             configure_file("${CMAKE_CURRENT_LIST_DIR}/timeline-reopen-test.cpp" "${out}/tests/timeline-reopen-test.cpp" COPYONLY)
             string(APPEND text [[
@@ -199,6 +199,20 @@ endif()
     if(path STREQUAL "main_window.cpp" OR path STREQUAL "prop.cpp")
         string(REGEX REPLACE "((appSettings|settings)\\.value\\(acmx2::backend_settings_key\\(active_backend, \"executable\"\\), [^\n;]+\\.toString\\(\\))"
             "visionConfiguredExecutable(\\1)" text "${text}")
+    endif()
+    if(path STREQUAL "main_window.cpp")
+        string(REPLACE [[#ifdef BUILD_BUNDLE
+        const QString bundleResources = QDir::cleanPath(applicationDir + "/../Resources/mxvk-vision");
+        if (QFileInfo(bundleResources).isDir())
+            return bundleResources;
+#endif]] [[        const QString bundleResources = QDir::cleanPath(applicationDir + "/../Resources/mxvk-vision");
+        if (QFileInfo(bundleResources).isDir())
+            return bundleResources;]] text "${text}")
+        string(REPLACE [[        const QString installedPath = QDir::cleanPath(dirPath + "/../share/acmx2");]]
+            [[        const QString bundleResources = QDir::cleanPath(dirPath + "/../Resources/acmx2");
+        if (QFileInfo(bundleResources + "/data/win-icon.png").isFile())
+            return bundleResources;
+        const QString installedPath = QDir::cleanPath(dirPath + "/../share/acmx2");]] text "${text}")
     endif()
     # Fail at configure time if the upstream launcher changes its entry points.
     if(path STREQUAL "backend.hpp" AND NOT text MATCHES "visionExecutable")

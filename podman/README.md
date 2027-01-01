@@ -97,7 +97,7 @@ RUN pacman -S --noconfirm --needed \
     sdl2-compat sdl2_ttf sdl2_mixer sdl2_image \
     qt6-base qt6-tools qt6-multimedia
 ```
-MXVK uses Vulkan and SDL3. The legacy OpenGL engine uses SDL2. Qt6 is used by the `mxvk-gui` GUI frontend.
+MXVK uses Vulkan and SDL3. The legacy OpenGL engine uses SDL2. Qt6 is used by the `mxvk-gpu` GUI frontend.
 
 ---
 
@@ -176,7 +176,7 @@ Architecture `75` targets Turing (RTX 2070/2080); pass a different
 # Build MXVK GPU Vision Qt interface
 # Copy data/ alongside the build
 ```
-Builds MXVK, `mxvk-vision`, and the legacy `acmx2` tool with audio support enabled, then the `mxvk-gui` Qt GUI.
+Builds MXVK, `mxvk-vision`, and the legacy `acmx2` tool with audio support enabled, then the `mxvk-gpu` Qt GUI.
 
 ---
 
@@ -194,7 +194,7 @@ time it starts.
 ---
 
 ```dockerfile
-CMD ["mxvk-gui"]
+CMD ["mxvk-gpu"]
 ```
 The default command starts the Qt GUI. Override this with `bash` to drop into an interactive shell instead.
 
@@ -352,7 +352,7 @@ Bind mounts:
     chmod 700 /tmp/xdg
     echo "Checking audio connection..."
     pactl info || echo "pactl failed, continuing anyway..."
-    exec mxvk-gui
+    exec mxvk-gpu
   '
 ```
 Inside the container: creates the XDG runtime directory, verifies the PulseAudio connection, then `exec`s the MXVK GPU Vision Qt interface (replacing the shell so the process has PID 1 within the container init scope).
@@ -385,5 +385,5 @@ Anything placed in `~/container_share` on your host is accessible at `/root/shar
 | Parallel build jobs | `Containerfile.arch` — `ENV BUILDJOBS=4` |
 | Select a specific GPU | `run-mxvk-vision-arch.sh` — `--device nvidia.com/gpu=0` |
 | Disable camera passthrough | `run-mxvk-vision-arch.sh` — remove the `VIDEO_DEVICES` loop and `$VIDEO_DEVICES` flag |
-| Launch CLI instead of GUI | `run-mxvk-vision-arch.sh` — replace `mxvk-gui` with `mxvk-vision` in the final `bash -lc` block |
+| Launch CLI instead of GUI | `run-mxvk-vision-arch.sh` — replace `mxvk-gpu` with `mxvk-vision` in the final `bash -lc` block |
 | Use a different image tag | `run-mxvk-vision-arch.sh` — change `IMAGE="mxvk-vision-arch:latest"` |

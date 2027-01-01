@@ -106,7 +106,7 @@ try {
         New-Item -ItemType Directory -Force "$prefix\share\mxvk\shaders" | Out-Null
         Copy-Item "$DependencyPrefix\share\mxvk\shaders\*.spv" "$prefix\share\mxvk\shaders" -Force
     }
-    & $deployQt --release --no-translations --no-compiler-runtime --no-opengl-sw "$prefix\bin\mxvk-gui.exe"
+    & $deployQt --release --no-translations --no-compiler-runtime --no-opengl-sw "$prefix\bin\mxvk-gpu.exe"
     if ($LASTEXITCODE) { throw 'Qt runtime deployment failed.' }
     # Qt plugins can pull in Qt6Network after vcpkg's post-link deployment.
     if (Test-Path "$prefix\bin\Qt6Network.dll") {

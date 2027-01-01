@@ -126,7 +126,7 @@ RUN mkdir -p files \
 RUN test -x /usr/local/bin/acidcam \
     && test -x /usr/local/bin/acmx2 \
     && test -x /usr/local/bin/mxvk-vision \
-    && test -x /usr/local/bin/mxvk-gui \
+    && test -x /usr/local/bin/mxvk-gpu \
     && test -f /opt/src/files/shaders/index.txt
 
 ENV MXVK_VISION_PATH=/usr/local/share/mxvk-vision
@@ -134,4 +134,4 @@ ENV ACMX2_PATH=/usr/local/share/acmx2
 ENV ACMX2_SHADER_PATH=/opt/src/files/shaders
 
 WORKDIR /root
-CMD ["mxvk-gui"]
+CMD ["mxvk-gpu"]

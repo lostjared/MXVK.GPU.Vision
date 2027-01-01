@@ -55,5 +55,5 @@ exec podman run -it \
     chmod 700 /tmp/xdg
     echo "Checking audio connection..."
     pactl info || echo "pactl failed, continuing anyway..."
-    exec mxvk-gui
+    exec mxvk-gpu
   '

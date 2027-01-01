@@ -157,6 +157,8 @@ if(WITH_OPENCV_DNN)
         videoio
         dnn
     )
+elseif(APPLE)
+    find_package(OpenCV REQUIRED COMPONENTS core imgproc imgcodecs highgui videoio)
 else()
     find_package(OpenCV REQUIRED)
 endif()

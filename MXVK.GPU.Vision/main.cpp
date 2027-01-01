@@ -41,6 +41,27 @@
 #include <utility>
 
 namespace {
+#ifdef __APPLE__
+    void configureBundleEnvironment() {
+        const char *base = SDL_GetBasePath();
+        if (!base)
+            return;
+        const std::filesystem::path resources(base);
+        const auto icd = resources / "vulkan/icd.d/MoltenVK_icd.json";
+        if (!std::filesystem::is_regular_file(icd))
+            return;
+
+        if (!std::getenv("VK_DRIVER_FILES") && !std::getenv("VK_ICD_FILENAMES"))
+            setenv("VK_DRIVER_FILES", icd.c_str(), 0);
+        SDL_SetHint(SDL_HINT_VULKAN_LIBRARY, (resources / "../Frameworks/libvulkan.1.dylib").lexically_normal().c_str());
+        if (!std::getenv("ACMXVK_PATH"))
+            setenv("MXVK_VISION_PATH", (resources / "mxvk-vision").c_str(), 0);
+        const char *path = std::getenv("PATH");
+        const auto tools = (resources / "../MacOS").lexically_normal().string();
+        setenv("PATH", (path && *path ? tools + ":" + path : tools).c_str(), 1);
+    }
+#endif
+
     int list_monitors(std::ostream &output) {
         if (!SDL_Init(SDL_INIT_VIDEO)) {
             throw std::runtime_error(std::string("unable to initialize SDL video for monitor enumeration: ") + SDL_GetError());
@@ -80,6 +101,9 @@ namespace {
 
 int main(int argc, char **argv) {
     try {
+#ifdef __APPLE__
+        configureBundleEnvironment();
+#endif
         for (int index = 1; index < argc; ++index) {
             if (argv[index] != nullptr && (std::string_view(argv[index]) == "--unbuffered" || std::string_view(argv[index]) == "--silent" || std::string_view(argv[index]) == "--headless")) {
                 std::cout << std::unitbuf;

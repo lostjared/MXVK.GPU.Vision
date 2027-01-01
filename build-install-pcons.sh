@@ -112,7 +112,7 @@ required_files=(
     "$ROOT_STAGE_DIR/bin/acmx2"
     "$ROOT_STAGE_DIR/bin/audio_transfer"
     "$ROOT_STAGE_DIR/bin/shader_generator"
-    "$INTERFACE_STAGE_DIR/bin/mxvk-gui"
+    "$INTERFACE_STAGE_DIR/bin/mxvk-gpu"
     "$INTERFACE_STAGE_DIR/bin/create_acmxvk_source_manifest"
     "$INTERFACE_STAGE_DIR/bin/midi-map"
     "$INTERFACE_STAGE_DIR/share/applications/io.github.lostjared.MXVK.GPU.Vision.desktop"
@@ -171,8 +171,8 @@ for program_name in acmx2 audio_transfer shader_generator acidcam; do
 done
 
 run_install install -Dm755 \
-    "$INTERFACE_STAGE_DIR/bin/mxvk-gui" \
-    "$INSTALL_ROOT/bin/mxvk-gui"
+    "$INTERFACE_STAGE_DIR/bin/mxvk-gpu" \
+    "$INSTALL_ROOT/bin/mxvk-gpu"
 run_install install -Dm755 \
     "$INTERFACE_STAGE_DIR/bin/create_acmxvk_source_manifest" \
     "$INSTALL_ROOT/bin/create_acmxvk_source_manifest"

@@ -93,7 +93,7 @@ fi
 echo ""
 echo "=== Installation Complete ==="
 echo "Binaries installed to: /usr/bin/"
-echo "  mxvk-vision, acmx2, mxvk-gui, midi-map, audio_transfer"
+echo "  mxvk-vision, acmx2, mxvk-gpu, midi-map, audio_transfer"
 echo "Data directory: /usr/share/mxvk-vision/ and /usr/share/acmx2/data/"
 echo "Desktop files: /usr/share/applications/"
 echo "Shaders: /opt/src/files/shaders"
