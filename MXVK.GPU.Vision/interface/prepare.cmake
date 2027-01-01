@@ -26,6 +26,12 @@ foreach(ext desktop png)
     configure_file("${CMAKE_CURRENT_LIST_DIR}/../../flatpak/${app_id}.${ext}"
                    "${out}/${app_id}.${ext}" COPYONLY)
 endforeach()
+configure_file("${out}/${app_id}.png" "${out}/win-icon.png" COPYONLY)
+foreach(ext rc ico)
+    set(icon "${CMAKE_CURRENT_LIST_DIR}/../assets/win-icon.${ext}")
+    configure_file("${icon}" "${out}/win-icon.${ext}" COPYONLY)
+    configure_file("${icon}" "${out}/midi-map/win-icon.${ext}" COPYONLY)
+endforeach()
 configure_file("${CMAKE_CURRENT_LIST_DIR}/vision.hpp" "${out}/vision.hpp" COPYONLY)
 
 # Track edits to the original sources and resource files on the next build.
@@ -39,9 +45,8 @@ file(GLOB inputs ${track} RELATIVE "${legacy}/interface"
     "${legacy}/interface/icons/timeline/*.png"
     "${legacy}/interface/midi-map/*.cpp" "${legacy}/interface/midi-map/*.hpp")
 list(APPEND inputs CMakeLists.txt pcons-build.py cmake_uninstall.cmake.in
-    qresource.qrc stylesheet.qss win-icon.png win-icon.rc win-icon.ico
-    midi-map/CMakeLists.txt midi-map/cmake_uninstall.cmake.in
-    midi-map/win-icon.rc midi-map/win-icon.ico)
+    qresource.qrc stylesheet.qss
+    midi-map/CMakeLists.txt midi-map/cmake_uninstall.cmake.in)
 foreach(path IN LISTS inputs)
     set(src "${legacy}/interface/${path}")
     if(NOT path MATCHES "\\.(cpp|hpp|py)$|^CMakeLists.txt$")

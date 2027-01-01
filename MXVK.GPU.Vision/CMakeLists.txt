@@ -781,8 +781,8 @@ add_executable(mxvk-vision
 )
 if(WIN32)
     target_sources(mxvk-vision PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/../ACMX2/interface/win-icon.rc"
-        "${CMAKE_CURRENT_SOURCE_DIR}/../ACMX2/interface/win-icon.ico"
+        assets/win-icon.rc
+        assets/win-icon.ico
     )
     target_compile_definitions(mxvk-vision PRIVATE
         NOMINMAX

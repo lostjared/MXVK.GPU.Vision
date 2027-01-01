@@ -69,8 +69,8 @@ configure_homebrew_paths()
 def windows_icon_source(name: str, env):
     if not platform.is_windows:
         return []
-    rc_file = project_dir.parent / "ACMX2" / "interface" / "win-icon.rc"
-    icon_file = project_dir.parent / "ACMX2" / "interface" / "win-icon.ico"
+    rc_file = project_dir / "assets" / "win-icon.rc"
+    icon_file = rc_file.with_suffix(".ico")
     if env.has_tool("rc"):
         return [rc_file]
     windres = shutil.which("windres")
