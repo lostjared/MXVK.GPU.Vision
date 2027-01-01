@@ -27,7 +27,7 @@ MXVK_DIRECTORY="${MXVK_SOURCE_DIR:-$PROJECT_DIRECTORY/../MXVK}"
 LIBMX2_DIRECTORY="${LIBMX2_SOURCE_DIR:-$PROJECT_DIRECTORY/../libmx2}"
 MXVK_REPOSITORY="https://github.com/lostjared/MXVK.git"
 LIBMX2_REPOSITORY="https://github.com/lostjared/libmx2.git"
-CPU_COUNT="$(sysctl -n hw.ncpu)"
+CPU_COUNT="$(getconf _NPROCESSORS_ONLN)"
 ARCHITECTURE="$(uname -m)"
 
 case "$ARCHITECTURE" in
@@ -45,14 +45,18 @@ BREW_PACKAGES=(
     ffmpeg opencv
     sdl2 sdl2_ttf sdl2_mixer sdl2_image glew
     sdl3 sdl3_ttf sdl3_mixer
-    qt glm eigen fmt
+    qt glm eigen fmt jsoncpp
     rtaudio rtmidi
     jpeg-turbo libpng libtiff webp yaml-cpp zlib freetype fontconfig
     vulkan-headers vulkan-loader molten-vk shaderc glslang
 )
 
-echo "Installing required Homebrew packages..."
-brew install "${BREW_PACKAGES[@]}"
+if brew list --formula --versions "${BREW_PACKAGES[@]}" >/dev/null; then
+    echo "Required Homebrew packages are installed."
+else
+    echo "Installing missing Homebrew packages..."
+    HOMEBREW_NO_INSTALL_UPGRADE=1 brew install "${BREW_PACKAGES[@]}"
+fi
 
 for REQUIRED_COMMAND in cmake git; do
     if ! command -v "$REQUIRED_COMMAND" >/dev/null 2>&1; then
