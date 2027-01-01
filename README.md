@@ -1,9 +1,5 @@
 # MXVK GPU Vision
 
-<img width="2476" height="2051" alt="image" src="https://github.com/user-attachments/assets/23babd1d-777d-4fb5-8002-20bdc332aa26" />
-<img width="1341" height="801" alt="image" src="https://github.com/user-attachments/assets/0963ef32-966b-461c-9f2c-4b36c90900a1" />
-
-
 [![License: BSD 2-Clause](https://img.shields.io/badge/License-BSD_2--Clause-orange.svg)](LICENSE)
 [![Language: C++20](https://img.shields.io/badge/Language-C%2B%2B20-blue.svg)](https://isocpp.org/)
 [![Backends: OpenGL + Vulkan](https://img.shields.io/badge/Backends-OpenGL%20%2B%20Vulkan-8a2be2.svg)](#rendering-backends)
@@ -19,6 +15,9 @@ with audio or MIDI. Use **`mxvk-vision`** for playback, batch processing, and
 headless rendering. Extend the application with GLSL shaders, custom uniforms,
 and [portable effect packs](MXVK.GPU.Vision/EFFECT_PACK_FORMAT.md).
 
+[![MXVK GPU Vision timeline with a sunset in the source monitor, four clips, audio waveforms, and an effect strength curve](screenshots/timeline.png)](screenshots/timeline.png)
+
+[Screenshots](#screenshots) ·
 [Source repository](https://github.com/lostjared/MXVK.GPU.Vision) ·
 [Build instructions](#build-overview) ·
 [Command-line guide](MXVK.GPU.Vision/README.md) ·
@@ -218,6 +217,26 @@ running a session.
 See each backend README for its complete option list, requirements, platform
 notes, shader ABI, examples, and current limitations.
 
+## Screenshots
+
+The timeline above combines four clips with crossfades. The turquoise curve
+below the audio track controls how strongly each clip's effects come through.
+Select any screenshot to open it at full size.
+
+| Shader previews | Effect mask |
+| --- | --- |
+| [![Six shader previews including the original sunset, a cyanotype, and two mandalas](screenshots/shader-browser.png)](screenshots/shader-browser.png) | [![A feathered elliptical mask around the setting sun](screenshots/effect-mask.png)](screenshots/effect-mask.png) |
+| Compare six passes on the same source frame before adding one to the chain. | Draw a mask around the sun and feather its edges to blend the effect into the sky. |
+
+| Shader library | GLSL editor |
+| --- | --- |
+| [![Main window listing fragment and compute shaders with their build status](screenshots/shader-library.png)](screenshots/shader-library.png) | [![Mandala Lotus compute shader with syntax highlighting and four custom uniform sliders](screenshots/shader-editor.png)](screenshots/shader-editor.png) |
+| Check which shaders are up to date and which features the current build supports. | Edit the [Mandala Lotus shader](MXVK.GPU.Vision/shaders/mandala_lotus.comp) and adjust its symmetry, scale, speed, and color. |
+
+These captures use a demo library that combines [bundled shaders](MXVK.GPU.Vision/shaders/)
+with custom effects. See [Optional acceleration and AI](#optional-acceleration-and-ai)
+for the GPU filter and Deep Dream controls.
+
 ## Repository layout
 
 | Path | Purpose |
@@ -228,6 +247,7 @@ notes, shader ABI, examples, and current limitations.
 | `acidcam-gpu/` | Optional CUDA filter library and command-line filter utility |
 | `MXWrite/` | Repository-local FFmpeg video writer used by both engines |
 | `models/` and `MXVK.GPU.Vision/shaders/` | Shared model configurations and example GLSL assets |
+| [`screenshots/`](screenshots/) | Full-resolution screenshots of the MXVK GPU Vision interface |
 | `flatpak/` | Linux Flatpak manifest, patches, and packaging scripts |
 | `build-script/`, `scripts/`, and `podman/` | Dependency, build, export, and container helpers |
 
@@ -413,6 +433,11 @@ the components needed by the target system:
 | Deep Dream (MXVK GPU Vision) | `-DWITH_DEEP_DREAM=ON` | NVIDIA CUDA, CUDA-enabled LibTorch, and OpenCV CUDA modules |
 | Stable Diffusion (MXVK GPU Vision) | `-DWITH_STABLE_DIFFUSION=ON` | libcurl and a compatible local `sd-server`; jsoncpp is an MXVK GPU Vision core dependency |
 | Audio / MIDI | `-DAUDIO=ON`, `-DMIDI=ON` | RtAudio / RtMidi and the backend's media dependencies |
+
+| GPU filters | Deep Dream |
+| --- | --- |
+| [![Five GPU filters in processing order from ContrastBoost to BloomGlow](screenshots/gpu-filters.png)](screenshots/gpu-filters.png) | [![Deep Dream settings for the Inception V3 Mixed_6c layer with three octaves and temporal feedback](screenshots/deep-dream.png)](screenshots/deep-dream.png) |
+| Reorder filters and set how many frames the chain keeps in memory. | Choose a model layer and control how much of the previous frame carries over. |
 
 For ACMX2, installing the CUDA Toolkit alone does not make a stock OpenCV build
 CUDA-capable. Use a CUDA-enabled OpenCV build or configure `WITH_CUDA=OFF`.
