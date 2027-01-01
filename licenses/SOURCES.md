@@ -7,7 +7,7 @@ full upstream license in place of a pointer. The SDL3 entry retains the
 notices from three embedded headers and omits their implementation code.
 The x264 entry includes the notice from the installed `x264.h`.
 
-The [Flatpak recipe](../flatpak/io.github.lostjared.ACMX2.yml) pins the
+The [Flatpak recipe](../flatpak/io.github.lostjared.MXVK.GPU.Vision.yml) pins the
 shader collection, SPIR-V Headers, stable-diffusion.cpp and ggml. Its GLM,
 JsonCpp, MXVK, RtAudio and RtMidi license texts matched the copies already
 included here. The pinned SDL2_ttf notice has a different copyright year.

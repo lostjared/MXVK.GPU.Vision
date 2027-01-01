@@ -3,7 +3,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["pcons>=0.24"]
 # ///
-"""pcons build for acidcam-gpu / ACMX2 (https://github.com/lostjared/acidcam-gpu).
+"""Legacy OpenGL and CUDA components of MXVK GPU Vision (https://github.com/lostjared/MXVK.GPU.Vision).
 
 One build description covering the repository's four CMake projects:
 
@@ -107,7 +107,7 @@ if extra_prefixes:
 # Project and toolchains
 # =============================================================================
 
-project = Project("acidcam-gpu", root_dir=project_dir)
+project = Project("MXVK.GPU.Vision", root_dir=project_dir)
 env = project.Environment(toolchain=find_c_toolchain())
 env.cxx.set_standard(20)
 env.set_variant(get_var("VARIANT", "release"))

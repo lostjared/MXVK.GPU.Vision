@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the Acid Cam projects with Pcons without installing system packages.
+"""Build MXVK GPU Vision with Pcons without installing system packages.
 
 This is a Linux-first, package-manager-independent counterpart to
 build-project-macos-pcons.py. It works on Linux and can also be used on macOS
@@ -107,9 +107,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--jobs", type=int, help="parallel Pcons job count")
     parser.add_argument("--skip-clone", action="store_true", help="require existing dependency checkouts")
     parser.add_argument("--dry-run", action="store_true", help="print commands without running them")
-    parser.add_argument("--cuda", action="store_true", help="enable CUDA for MXVK, ACMXVK, ACMX2, and acidcam-gpu")
-    parser.add_argument("--stable-diffusion", action="store_true", help="enable ACMXVK's sd-server client (requires libcurl and jsoncpp)")
-    parser.add_argument("--deep-dream", action="store_true", help="enable ACMXVK CUDA LibTorch Deep Dream (Linux only)")
+    parser.add_argument("--cuda", action="store_true", help="enable CUDA for MXVK, MXVK GPU Vision, ACMX2, and acidcam-gpu")
+    parser.add_argument("--stable-diffusion", action="store_true", help="enable MXVK GPU Vision's sd-server client (requires libcurl and jsoncpp)")
+    parser.add_argument("--deep-dream", action="store_true", help="enable MXVK GPU Vision CUDA LibTorch Deep Dream (Linux only)")
     parser.add_argument("--torch-prefix", type=Path, help="CUDA-enabled LibTorch prefix for --deep-dream (default: auto-detect /opt/libtorch, /usr, or /usr/local)")
     parser.add_argument("--cuda-prefix", type=Path, default=Path("/opt/cuda"), help="CUDA Toolkit prefix for --deep-dream (default: /opt/cuda)")
     for name, help_text in (
@@ -154,17 +154,17 @@ def main() -> int:
     if args.deep_dream and platform.system() != "Linux":
         print("error: --deep-dream requires Linux, CUDA, CUDA-enabled OpenCV, and CUDA-enabled LibTorch", file=sys.stderr)
         return 2
-    for command in ("git", "pkg-config", "uvx", "glslc"):
+    for command in ("cmake", "git", "pkg-config", "uvx", "glslc"):
         require_command(command)
     opencv_package = find_opencv_package(args.dry_run)
 
     build_dir = args.build_dir or Path(
-        os.environ.get(
+        os.environ.get("MXVK_VISION_PCONS_BUILD_DIRECTORY") or os.environ.get(
             "ACMX_PCONS_BUILD_DIRECTORY", ROOT_DIR.parent / f"{ROOT_DIR.name}-pcons-build"
         )
     )
     install_prefix = args.prefix or Path(
-        os.environ.get(
+        os.environ.get("MXVK_VISION_PCONS_INSTALL_PREFIX") or os.environ.get(
             "ACMX_PCONS_INSTALL_PREFIX", ROOT_DIR.parent / f"{ROOT_DIR.name}-pcons-prefix"
         )
     )
@@ -240,10 +240,10 @@ def main() -> int:
         jobs=args.jobs,
         dry_run=args.dry_run,
     )
-    print("Building ACMXVK with Pcons...")
+    print("Building MXVK GPU Vision with Pcons...")
     pcons_build(
-        ROOT_DIR / "ACMXVK",
-        build_dir / "acmxvk",
+        ROOT_DIR / "MXVK.GPU.Vision",
+        build_dir / "mxvk-vision",
         install_prefix,
         [
             *common_options,
@@ -258,8 +258,13 @@ def main() -> int:
         dry_run=args.dry_run,
     )
     print("Building the Qt interface with Pcons...")
+    stage = build_dir / "gui-sources"
+    run(
+        ["cmake", f"-DSTAGE={stage}", "-P", str(ROOT_DIR / "MXVK.GPU.Vision/interface/prepare.cmake")],
+        dry_run=args.dry_run,
+    )
     pcons_build(
-        ROOT_DIR / "ACMX2" / "interface",
+        stage / "interface",
         build_dir / "interface",
         install_prefix,
         [],

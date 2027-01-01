@@ -1,11 +1,11 @@
 # Dependencies and licenses
 
 This document catalogs the direct build dependencies and notable supporting
-components used by ACMX2, ACMXVK, acidcam-gpu, and the related tools in this
+components used by ACMX2, MXVK GPU Vision, acidcam-gpu, and the related tools in this
 repository. It is based on the repository's CMake files, build scripts, and
 source includes as of October 8, 2026. For build commands, see the
 [ACMX2 guide](ACMX2/README.md#building),
-[ACMXVK guide](ACMXVK/README.md#build), and
+[MXVK GPU Vision guide](MXVK.GPU.Vision/README.md#build), and
 [shared interface guide](ACMX2/interface/README.md#building).
 
 ## Project license
@@ -93,9 +93,9 @@ ACMX2's `WITH_CUDA` defaults to `ON` on Linux and `OFF` on macOS and Windows.
 Use `-DWITH_CUDA=OFF` explicitly for a portable OpenGL build.
 `WITH_OPENCV_DNN`, `AUDIO`, `MIDI`, `WEBP`, and `TIFF` default to `OFF`.
 
-## ACMXVK dependencies
+## MXVK GPU Vision dependencies
 
-ACMXVK uses a separate Vulkan/SDL3 dependency stack. An ACMX2/libmx2
+MXVK GPU Vision uses a separate Vulkan/SDL3 dependency stack. An ACMX2/libmx2
 installation does not supply MXVK or replace the SDL3 packages. The core build
 requires a C++20 compiler, CMake 3.20 or newer, and the following components:
 
@@ -113,11 +113,11 @@ requires a C++20 compiler, CMake 3.20 or newer, and the following components:
 
 The installed MXVK package can additionally require SDL3_mixer, JPEG, or CUDA
 according to its exported dependencies. A CUDA-enabled MXVK installation also
-requires CUDA-enabled OpenCV with `cudaarithm`, even when ACMXVK's acidcam-gpu
+requires CUDA-enabled OpenCV with `cudaarithm`, even when MXVK GPU Vision's acidcam-gpu
 filter option is disabled. For a build without CUDA dependencies, install MXVK
 without CUDA as well.
 
-### ACMXVK optional compile-time components
+### MXVK GPU Vision optional compile-time components
 
 | CMake option | Additional requirements | Purpose |
 | --- | --- | --- |
@@ -131,14 +131,14 @@ without CUDA as well.
 | `ACMXVK_USE_MOLTENVK=ON` | MoltenVK and a compatible non-CUDA MXVK installation | Vulkan portability on macOS; enabled by default on Apple platforms |
 
 The feature options above default to `OFF` except `ACMXVK_USE_MOLTENVK` on
-Apple platforms. Deep Dream and OpenCV DNN do not require ACMXVK's
+Apple platforms. Deep Dream and OpenCV DNN do not require MXVK GPU Vision's
 `WITH_CUDA` filter option. Model files and the Stable Diffusion server are
 separate runtime resources; enabling their client code does not download them.
 
 ## Standalone acidcam-gpu library
 
 The `acidcam-gpu/` CMake project is the optional CUDA implementation used by
-ACMX2 and ACMXVK. When this subproject is built on its own, its direct dependencies are:
+ACMX2 and MXVK GPU Vision. When this subproject is built on its own, its direct dependencies are:
 
 | Component | Required | Upstream license/terms |
 | --- | --- | --- |
@@ -151,7 +151,7 @@ ACMX2 and ACMXVK. When this subproject is built on its own, its direct dependenc
 ## Graphical interface and companion tools
 
 These are separate executables and are not needed to compile the ACMX2
-or ACMXVK command-line engine. The shared interface requires FFmpeg
+or MXVK GPU Vision command-line engine. The shared interface requires FFmpeg
 development libraries (`libavcodec`, `libavformat`, and `libavutil`) for native
 media inspection; a separate `ffprobe` executable is not required. The
 interface CMake target uses C++17 and supports Qt 6 or Qt 5.15, while both
@@ -159,7 +159,7 @@ rendering engines use C++20.
 
 | Target | Component(s) | Upstream license |
 | --- | --- | --- |
-| `ACMX2/interface/acmx2_interface` | GPL-3.0 project code; Qt Core, Gui, Widgets, Concurrent, and Network (Qt 6 preferred; Qt 5.15 fallback) | Interface: GPL-3.0. Qt: commercial license or applicable open-source terms; common open-source Qt packages offer LGPL-3.0 and/or GPL terms. Confirm the exact Qt edition and modules distributed. |
+| `mxvk-gui` | GPL-3.0 project code; Qt Core, Gui, Widgets, Concurrent, and Network (Qt 6 preferred; Qt 5.15 fallback) | Interface: GPL-3.0. Qt: commercial license or applicable open-source terms; common open-source Qt packages offer LGPL-3.0 and/or GPL terms. Confirm the exact Qt edition and modules distributed. |
 | `ACMX2/interface/midi-map` | GPL-3.0 project code; Qt 6 Widgets and RtMidi | Tool: GPL-3.0. Qt terms as above; custom permissive RtMidi license |
 | `ACMX2/shader_generator/shader_generator` | libcurl | curl license (MIT/X11-style permissive license) |
 

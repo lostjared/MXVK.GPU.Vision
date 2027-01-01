@@ -7,10 +7,10 @@ cmake .. -DEXAMPLES=OFF -DOPENGL=ON
 make -j$(nproc)
 sudo make install
 cd ../../../
-git clone https://github.com/lostjared/acidcam-gpu.git
-cd acidcam-gpu/MXWrite
+git clone https://github.com/lostjared/MXVK.GPU.Vision.git
+cd MXVK.GPU.Vision/MXWrite
 mkdir build1 && cd build1
-cmake .. && make -j$(nrpoc) && sudo make install
+cmake .. && make -j$(nproc) && sudo make install
 cd ../..
 cd acidcam-gpu
 mkdir build && cd build
@@ -21,10 +21,7 @@ cd ACMX2
 mkdir build && cd build
 cmake .. -DAUDIO=ON
 make -j$(nproc) && sudo make install
-cd ../interface
-mkdir build && cd build
-qmake6 ..
-make -j $(nproc)
-cp -rf ../data/ .
 cd ../../
-echo "completed..."
+cmake -S MXVK.GPU.Vision/interface -B build/interface -DCMAKE_BUILD_TYPE=Release
+cmake --build build/interface --parallel "$(nproc)" && sudo cmake --install build/interface
+echo "Launch mxvk-gui and select the ACMX2 OpenGL backend."

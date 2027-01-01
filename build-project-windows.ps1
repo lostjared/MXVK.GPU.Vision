@@ -42,11 +42,11 @@ foreach ($tool in @('cmake', 'ninja', 'cl', 'glslc', $pkgconf, $deployQt)) {
     Get-Command $tool -ErrorAction Stop | Out-Null
 }
 
-function Invoke-AcmxBuild {
+function Invoke-VisionBuild {
     param([string]$Source, [string[]]$Options = @())
     $dir = Join-Path $BuildRoot (Split-Path $Source -Leaf)
     $prefixPath = "$prefix;$DependencyPrefix"
-    if ($Source -eq 'ACMXVK') {
+    if ($Source -eq 'MXVK.GPU.Vision') {
         $Options += "-DWITH_DEEP_DREAM=$($DeepDream.IsPresent)"
         if ($DeepDream) {
             $prefixPath += ";$TorchPrefix"
@@ -60,14 +60,12 @@ function Invoke-AcmxBuild {
         "-DCMAKE_PREFIX_PATH=$prefixPath"
         "-DCMAKE_INSTALL_PREFIX=$prefix"
     )
-    if ($Source -ne 'ACMX2/interface/midi-map') {
-        $configure += "-DPKG_CONFIG_EXECUTABLE=$pkgconf"
-    }
+    $configure += "-DPKG_CONFIG_EXECUTABLE=$pkgconf"
     cmake -S "$PSScriptRoot\$Source" -B $dir @configure @Options
     if ($LASTEXITCODE) { throw "Configuration failed for $Source" }
     cmake --build $dir --parallel $Jobs
     if ($LASTEXITCODE) { throw "Build failed for $Source" }
-    if ($Source -eq 'ACMXVK' -and $DeepDream -and $TorchPrefix -ne $packages) {
+    if ($Source -eq 'MXVK.GPU.Vision' -and $DeepDream -and $TorchPrefix -ne $packages) {
         # vcpkg app-local only searches the main triplet. Stage the separate
         # LibTorch runtime without replacing shared OpenCV or Qt dependencies.
         $runtime = @('torch*.dll', 'c10*.dll', 'caffe2_nvrtc.dll', 'fbgemm.dll', 'asmjit.dll',
@@ -80,8 +78,8 @@ function Invoke-AcmxBuild {
     cmake --install $dir
     if ($LASTEXITCODE) { throw "Install failed for $Source" }
 
-    # Ninja stages vcpkg DLLs beside each executable. ACMXVK installs its own.
-    if ($Source -ne 'ACMXVK' -and $Source -ne 'acidcam-gpu') {
+    # Ninja stages vcpkg DLLs beside each executable. MXVK.GPU.Vision installs its own.
+    if ($Source -ne 'MXVK.GPU.Vision' -and $Source -ne 'acidcam-gpu') {
         Get-ChildItem -LiteralPath $dir -File -Filter '*.dll' |
             Copy-Item -Destination "$prefix\bin" -Force
     }
@@ -96,15 +94,19 @@ try {
     )
     if ($Cuda) {
         $arch = "-DCMAKE_CUDA_ARCHITECTURES=$CudaArchitectures"
-        Invoke-AcmxBuild 'acidcam-gpu' @($arch)
+        Invoke-VisionBuild 'acidcam-gpu' @($arch)
         $engineOptions += @($arch, "-Dacidcam-gpu_DIR=$prefix\lib\cmake\acidcam-gpu")
     }
-    Invoke-AcmxBuild 'ACMX2' ($engineOptions + '-DCMAKE_C_COMPILER=cl')
-    Invoke-AcmxBuild 'ACMXVK' $engineOptions
-    Invoke-AcmxBuild 'ACMX2/interface' @('-DCMAKE_C_COMPILER=cl')
-    Invoke-AcmxBuild 'ACMX2/interface/midi-map'
+    Invoke-VisionBuild 'ACMX2' ($engineOptions + '-DCMAKE_C_COMPILER=cl')
+    Invoke-VisionBuild 'MXVK.GPU.Vision' $engineOptions
+    Invoke-VisionBuild 'MXVK.GPU.Vision/interface' @('-DCMAKE_C_COMPILER=cl', '-DBUILD_MIDI_MAP=ON')
 
-    & $deployQt --release --no-translations --no-compiler-runtime --no-opengl-sw "$prefix\bin\acmx2_interface.exe"
+    # Keep the MXVK engine shaders beside the installed application resources.
+    if (Test-Path "$DependencyPrefix\share\mxvk\shaders") {
+        New-Item -ItemType Directory -Force "$prefix\share\mxvk\shaders" | Out-Null
+        Copy-Item "$DependencyPrefix\share\mxvk\shaders\*.spv" "$prefix\share\mxvk\shaders" -Force
+    }
+    & $deployQt --release --no-translations --no-compiler-runtime --no-opengl-sw "$prefix\bin\mxvk-gui.exe"
     if ($LASTEXITCODE) { throw 'Qt runtime deployment failed.' }
     # Qt plugins can pull in Qt6Network after vcpkg's post-link deployment.
     if (Test-Path "$prefix\bin\Qt6Network.dll") {
@@ -115,7 +117,7 @@ try {
     # The widget test runs from the build tree and requests Qt's offscreen plugin.
     New-Item -ItemType Directory -Force "$BuildRoot\interface\platforms" | Out-Null
     Copy-Item "$packages\Qt6\plugins\platforms\qoffscreen.dll" "$BuildRoot\interface\platforms" -Force
-    Write-Host "ACMX is ready in $prefix\bin"
+    Write-Host "MXVK GPU Vision is ready in $prefix\bin"
 } finally {
     $env:PKG_CONFIG_PATH = $previousPkgPath
 }

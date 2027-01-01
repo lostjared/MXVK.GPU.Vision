@@ -18,10 +18,10 @@ flatpak-builder \
     --state-dir="${SCRIPT_DIR}/.flatpak-builder" \
     --repo="${SCRIPT_DIR}/repo" \
     "${SCRIPT_DIR}/build-dir" \
-    "${SCRIPT_DIR}/io.github.lostjared.ACMX2.yml"
+    "${SCRIPT_DIR}/io.github.lostjared.MXVK.GPU.Vision.yml"
 
 flatpak build-bundle \
     "${SCRIPT_DIR}/repo" \
-    "${SCRIPT_DIR}/ACMX2.flatpak" \
-    io.github.lostjared.ACMX2 \
+    "${SCRIPT_DIR}/MXVK.GPU.Vision.flatpak" \
+    io.github.lostjared.MXVK.GPU.Vision \
     stable

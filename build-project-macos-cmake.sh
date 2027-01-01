@@ -2,8 +2,8 @@
 # Build the macOS/MoltenVK configuration in a self-contained local prefix.
 #
 # Optional environment overrides:
-#   ACMX_MACOS_BUILD_DIRECTORY=/path/to/build
-#   ACMX_MACOS_INSTALL_PREFIX=/path/to/prefix
+#   MXVK_VISION_MACOS_BUILD_DIRECTORY=/path/to/build
+#   MXVK_VISION_MACOS_INSTALL_PREFIX=/path/to/prefix
 #   MXVK_SOURCE_DIR=/path/to/MXVK
 #   LIBMX2_SOURCE_DIR=/path/to/libmx2
 
@@ -21,8 +21,8 @@ fi
 
 SCRIPT_DIRECTORY="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIRECTORY="$SCRIPT_DIRECTORY"
-BUILD_DIRECTORY="${ACMX_MACOS_BUILD_DIRECTORY:-$PROJECT_DIRECTORY/build/macos}"
-INSTALL_PREFIX="${ACMX_MACOS_INSTALL_PREFIX:-$PROJECT_DIRECTORY/build/macos-prefix}"
+BUILD_DIRECTORY="${MXVK_VISION_MACOS_BUILD_DIRECTORY:-${ACMX_MACOS_BUILD_DIRECTORY:-$PROJECT_DIRECTORY/build/macos}}"
+INSTALL_PREFIX="${MXVK_VISION_MACOS_INSTALL_PREFIX:-${ACMX_MACOS_INSTALL_PREFIX:-$PROJECT_DIRECTORY/build/macos-prefix}}"
 MXVK_DIRECTORY="${MXVK_SOURCE_DIR:-$PROJECT_DIRECTORY/../MXVK}"
 LIBMX2_DIRECTORY="${LIBMX2_SOURCE_DIR:-$PROJECT_DIRECTORY/../libmx2}"
 MXVK_REPOSITORY="https://github.com/lostjared/MXVK.git"
@@ -38,7 +38,7 @@ case "$ARCHITECTURE" in
         ;;
 esac
 
-# These cover ACMX2, ACMXVK/MXVK, the Qt interface, optional snapshots,
+# These cover ACMX2, MXVK GPU Vision/MXVK, the Qt interface, optional snapshots,
 # audio/MIDI, shader compilation, and the MoltenVK Vulkan implementation.
 BREW_PACKAGES=(
     cmake ninja pkgconf git curl unzip
@@ -142,8 +142,8 @@ cmake -S "$PROJECT_DIRECTORY/ACMX2" -B "$BUILD_DIRECTORY/acmx2" \
 cmake --build "$BUILD_DIRECTORY/acmx2" --parallel "$CPU_COUNT"
 cmake --install "$BUILD_DIRECTORY/acmx2"
 
-echo "Configuring ACMXVK with MoltenVK..."
-cmake -S "$PROJECT_DIRECTORY/ACMXVK" -B "$BUILD_DIRECTORY/acmxvk" \
+echo "Configuring MXVK GPU Vision with MoltenVK..."
+cmake -S "$PROJECT_DIRECTORY/MXVK.GPU.Vision" -B "$BUILD_DIRECTORY/mxvk-vision" \
     "${COMMON_CMAKE_OPTIONS[@]}" \
     -DACMXVK_USE_MOLTENVK=ON \
     -DAUDIO=ON \
@@ -152,11 +152,11 @@ cmake -S "$PROJECT_DIRECTORY/ACMXVK" -B "$BUILD_DIRECTORY/acmxvk" \
     -DTIFF=ON \
     -DWITH_CUDA=OFF \
     -DWITH_OPENCV_DNN=ON
-cmake --build "$BUILD_DIRECTORY/acmxvk" --parallel "$CPU_COUNT"
-cmake --install "$BUILD_DIRECTORY/acmxvk"
+cmake --build "$BUILD_DIRECTORY/mxvk-vision" --parallel "$CPU_COUNT"
+cmake --install "$BUILD_DIRECTORY/mxvk-vision"
 
 echo "Configuring the Qt interface..."
-cmake -S "$PROJECT_DIRECTORY/ACMX2/interface" -B "$BUILD_DIRECTORY/interface" \
+cmake -S "$PROJECT_DIRECTORY/MXVK.GPU.Vision/interface" -B "$BUILD_DIRECTORY/interface" \
     "${COMMON_CMAKE_OPTIONS[@]}"
 cmake --build "$BUILD_DIRECTORY/interface" --parallel "$CPU_COUNT"
 cmake --install "$BUILD_DIRECTORY/interface"

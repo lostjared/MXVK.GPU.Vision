@@ -1,7 +1,7 @@
 # MXWrite
 
 MXWrite is a small C++20 video-writing library built directly on FFmpeg. It is
-the recording backend used by ACMX2 and ACMXVK. Applications submit RGBA video
+the recording backend used by ACMX2 and MXVK GPU Vision. Applications submit RGBA video
 frames while MXWrite performs color conversion, encoding, packet writing, and
 container finalization on a background thread.
 
@@ -59,7 +59,7 @@ with the corresponding FFmpeg and CMake packages installed.
 
 ## Building and installing
 
-From the root of the `acidcam-gpu` repository:
+From the root of the `MXVK.GPU.Vision` repository:
 
 ```bash
 cmake -S MXWrite -B build/mxwrite -DCMAKE_BUILD_TYPE=Release
@@ -150,7 +150,7 @@ find_package(MXWrite CONFIG REQUIRED)
 target_link_libraries(my_program PRIVATE MXWrite::mxwrite)
 ```
 
-The repository's top-level ACMX Pcons build compiles the same MXWrite source
+The repository's top-level MXVK GPU Vision Pcons build compiles the same MXWrite source
 directly and propagates the matching CUDA definition when CUDA is enabled.
 
 ## Basic use

@@ -1,8 +1,8 @@
-# ACMX licenses and notices
+# MXVK GPU Vision licenses and notices
 
 | Scope | License |
 | --- | --- |
-| Project code, including ACMXVK, acidcam-gpu and MXWrite | [BSD 2-Clause, 2026](project/root.txt) |
+| Project code, including MXVK GPU Vision, acidcam-gpu and MXWrite | [BSD 2-Clause, 2026](project/root.txt) |
 | ACMX2 command-line engine | [BSD 2-Clause, 2024](project/ACMX2.txt) |
 | ACMX2/interface, including midi-map | [GNU GPL version 3](project/interface.txt) |
 | [105 Git-tracked ONNX models](project/models.sha256) in `models/` | [MIT, 2026 Jared Bruni](project/ONNX-MIT.txt) |

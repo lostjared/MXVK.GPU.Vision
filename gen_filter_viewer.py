@@ -204,7 +204,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AcidCam GPU Filter Browser</title>
+<title>MXVK GPU Vision Filter Browser</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
@@ -389,7 +389,7 @@ mark { background:#fff176; color:#1a1a2e; border-radius:2px; padding:0 1px; }
 <body>
 
 <div class="topbar">
-    <h1>AcidCam GPU Filters</h1>
+    <h1>MXVK GPU Vision Filters</h1>
     <div class="search-box">
         <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
         <input type="text" id="searchInput" placeholder="Search filters by name, description, or technique..." autocomplete="off">
@@ -427,7 +427,7 @@ function showBuildInstructions() {
         <div class="filter-view">
             <div class="fv-index">CONTAINER / PODMAN</div>
             <div class="fv-name">Build Instructions</div>
-            <div class="fv-desc">Build ACMX2 from source using the included Arch Linux Podman container. The container installs <code style="background:#e8eaf6;padding:2px 6px;border-radius:4px;font-size:14px;color:#1a237e">opencv-cuda</code> directly from pacman &mdash; no manual OpenCV compilation required. Packages are installed in separate cached layers so the build is resumable if interrupted.</div>
+            <div class="fv-desc">Build MXVK GPU Vision from source using the included Arch Linux Podman container. The container installs <code style="background:#e8eaf6;padding:2px 6px;border-radius:4px;font-size:14px;color:#1a237e">opencv-cuda</code> directly from pacman &mdash; no manual OpenCV compilation required. Packages are installed in separate cached layers so the build is resumable if interrupted.</div>
 
             <div class="fv-technique" style="display:block;margin-bottom:24px">
                 <strong>Prerequisites:</strong> Podman with NVIDIA Container Toolkit (CDI) &bull; ~20 GB free disk space &bull; 8+ GB RAM &bull; Linux x86_64 with NVIDIA GPU (CUDA 12.x)
@@ -435,13 +435,13 @@ function showBuildInstructions() {
 
             <div class="fv-code-header">Step 1 &mdash; Enter the podman directory</div>
             <div class="fv-code-wrap" style="max-width:640px">
-                <pre><code class="language-bash">cd /path/to/acidcam-gpu/podman</code></pre>
+                <pre><code class="language-bash">cd /path/to/MXVK.GPU.Vision/podman</code></pre>
             </div>
 
             <div class="fv-code-header" style="margin-top:20px">Step 2 &mdash; Build the container image</div>
             <div class="fv-desc" style="margin-top:8px">Packages are split into separately cached layers so a failed build resumes from the last completed step.</div>
             <div class="fv-code-wrap" style="max-width:640px">
-                <pre><code class="language-bash">podman build -t acmx2-arch -f Containerfile.arch .</code></pre>
+                <pre><code class="language-bash">podman build -t mxvk-vision-arch -f Containerfile.arch .</code></pre>
             </div>
             <div class="fv-technique" style="display:block;margin-top:12px;border-left-color:#e65100;background:linear-gradient(135deg,#fff3e0,#ffe0b2);color:#bf360c">
                 <strong>&#9888; Build time:</strong> 30&ndash;90 minutes depending on hardware and internet speed. Compilation is capped at 4 parallel jobs to avoid OOM lockups.<br><br>
@@ -466,13 +466,13 @@ function showBuildInstructions() {
 
             <div class="fv-code-header" style="margin-top:24px">Step 4 &mdash; Verify the image</div>
             <div class="fv-code-wrap" style="max-width:640px">
-                <pre><code class="language-bash">podman images | grep acmx2-arch</code></pre>
+                <pre><code class="language-bash">podman images | grep mxvk-vision-arch</code></pre>
             </div>
 
-            <div class="fv-code-header" style="margin-top:20px">Step 5 &mdash; Launch ACMX2</div>
-            <div class="fv-desc" style="margin-top:8px">Use <code style="background:#e8eaf6;padding:2px 6px;border-radius:4px;font-size:14px;color:#1a237e">run-acmx2-arch.sh</code> from the <code style="background:#e8eaf6;padding:2px 6px;border-radius:4px;font-size:14px;color:#1a237e">podman/</code> directory:</div>
+            <div class="fv-code-header" style="margin-top:20px">Step 5 &mdash; Launch MXVK GPU Vision</div>
+            <div class="fv-desc" style="margin-top:8px">Use <code style="background:#e8eaf6;padding:2px 6px;border-radius:4px;font-size:14px;color:#1a237e">run-mxvk-vision-arch.sh</code> from the <code style="background:#e8eaf6;padding:2px 6px;border-radius:4px;font-size:14px;color:#1a237e">podman/</code> directory:</div>
             <div class="fv-code-wrap" style="max-width:640px">
-                <pre><code class="language-bash">chmod +x run-acmx2-arch.sh\n./run-acmx2-arch.sh</code></pre>
+                <pre><code class="language-bash">chmod +x run-mxvk-vision-arch.sh\n./run-mxvk-vision-arch.sh</code></pre>
             </div>
             <div class="fv-technique" style="display:block;margin-top:12px;border-left-color:#2e7d32;background:linear-gradient(135deg,#e8f5e9,#c8e6c9);color:#1b5e20">
                 <strong>&#10003; The script automatically:</strong> detects all /dev/video* webcam devices, mounts PulseAudio for audio, passes <code style="background:rgba(0,0,0,0.08);padding:1px 6px;border-radius:3px;font-family:monospace">--device nvidia.com/gpu=all</code> for GPU access, and mounts <code style="background:rgba(0,0,0,0.08);padding:1px 6px;border-radius:3px;font-family:monospace">~/container_share</code> at <code style="background:rgba(0,0,0,0.08);padding:1px 6px;border-radius:3px;font-family:monospace">/root/share</code> for file exchange.
@@ -481,7 +481,7 @@ function showBuildInstructions() {
             <div class="fv-code-header" style="margin-top:28px">First-Time Setup</div>
             <ol style="margin:12px 0 0 20px;color:#222;font-size:15px;line-height:2">
                 <li>Go to <strong>File &rarr; Properties</strong></li>
-                <li>Set the path to your <strong>ACMX2 executable</strong></li>
+                <li>Set the path to your <strong>mxvk-vision executable</strong></li>
                 <li>Set the path to your <strong>Shader Library</strong> folder (must contain an <code style="background:#e8eaf6;padding:1px 6px;border-radius:3px;color:#1a237e">index.txt</code> file)</li>
                 <li>Click <strong>OK</strong> to save settings</li>
             </ol>

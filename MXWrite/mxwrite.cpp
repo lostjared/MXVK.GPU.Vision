@@ -1496,7 +1496,7 @@ bool Writer::openInternal(const std::string &filename, int w, int h, float fps, 
     }
 
     if (!codec) {
-        std::cerr << "MXWrite: could not find requested video encoder '" << codec_pref << "'. Use acmx2 --list-encoders to see this FFmpeg build.\n";
+        std::cerr << "MXWrite: could not find requested video encoder '" << codec_pref << "'. Use --list-encoders to see this FFmpeg build.\n";
 
         avformat_free_context(format_ctx);
         format_ctx = nullptr;

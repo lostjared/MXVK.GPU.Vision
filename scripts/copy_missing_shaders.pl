@@ -10,7 +10,7 @@ use File::Spec;
 use File::Basename qw(basename);
 use Getopt::Long qw(GetOptions);
 
-my $default_src = '~/gpu/acidcam-gpu/shaders';
+my $default_src = '~/gpu/MXVK.GPU.Vision/shaders';
 my $default_dst = '~/gpu/shaders_repo/shaders';
 
 my $src     = $default_src;
@@ -133,7 +133,7 @@ Usage:
     copy_missing_shaders.pl [--src PATH] [--dst PATH] [--exts csv] [--dry-run]
 
 Defaults:
-  --src ~/gpu/acidcam-gpu/shaders
+  --src ~/gpu/MXVK.GPU.Vision/shaders
   --dst ~/gpu/shaders_repo/shaders
 
 Options:

@@ -1,20 +1,20 @@
-# ACMXVK Effect Packs
+# MXVK GPU Vision Effect Packs
 
 **Status (October 2026):** All ten planned implementation increments are
 complete. The plan below records the design and acceptance targets; the
 [current status](#current-status) lists the remaining validation work. For the
 implemented version 1 schema, use the
-[Effect Pack format guide](ACMXVK/EFFECT_PACK_FORMAT.md).
+[Effect Pack format guide](MXVK.GPU.Vision/EFFECT_PACK_FORMAT.md).
 
 ## Goal
 
-Add portable, self-contained effect packs that organize finished ACMXVK visual
+Add portable, self-contained effect packs that organize finished MXVK GPU Vision visual
 setups without replacing the existing shader-library workflow. A pack selects an
 ordered fragment/compute pipeline, presents friendly controls, restores its last
 values, and can optionally configure audio, MIDI, and Deep Dream. Stable
 Diffusion remains outside the effect-pack format as an offline-render feature.
 
-Effect packs must use the existing ACMXVK/MXVK renderer, shader pipeline,
+Effect packs must use the existing Vulkan/MXVK renderer, shader pipeline,
 custom-uniform storage, resource bindings, Deep Dream implementation, and live
 interface control. The feature is an organization and recall layer, not a new
 rendering architecture.
@@ -44,7 +44,7 @@ manifest data is newer. Portable export may include compatible compiled output
 for fast startup, while temporary compiler and editor-preview files are
 excluded. Exported cache metadata must identify the shader ABI, target Vulkan
 environment, and source and recursive-include hashes as hard compatibility
-keys. Compiler identity/version and the ACMXVK version that produced the cache
+keys. Compiler identity/version and the MXVK GPU Vision version that produced the cache
 are retained separately as diagnostic build provenance and do not normally
 invalidate otherwise compatible SPIR-V.
 
@@ -107,15 +107,15 @@ containing `effect.json`.
 - Pack source files are authoritative. `.acmxvk-build` is only an incremental
   cache. Cache reuse requires matching cache format, shader ABI, Vulkan target,
   content hashes, and any future explicitly designated hard compatibility
-  fields; otherwise ACMXVK recompiles from source. Compiler and ACMXVK versions
+  fields; otherwise MXVK GPU Vision recompiles from source. Compiler and MXVK GPU Vision versions
   are provenance rather than unconditional compatibility keys.
 - A live activation is transactional: validate and prepare the new pack first,
   then replace the active pipeline and settings together. A failed activation
   leaves the current effect running.
 - Shader resource declarations are validated against SPIR-V reflection when
-  possible. ACMXVK remains authoritative and provisions the same history,
+  possible. MXVK GPU Vision remains authoritative and provisions the same history,
   spectrum, spectrum-history, and `originalFrame` resources used today.
-- Friendly controls map by uniform name, not by raw slot number. ACMXVK resolves
+- Friendly controls map by uniform name, not by raw slot number. MXVK GPU Vision resolves
   each name against the active custom-uniform table.
 - MIDI remains device-independent at the pack layer. Packs map logical inputs
   such as `slider_1` to named controls/uniforms, or reference a selected
@@ -136,7 +136,7 @@ Cache metadata is divided into two groups:
   Vulkan environment, source hash, and recursive-include hash. Every hard key
   must match before compiled SPIR-V can be reused.
 - **Build provenance:** compiler name/version, compiler command or relevant
-  flags, ACMXVK version, platform, and build timestamp. These fields are kept
+  flags, MXVK GPU Vision version, platform, and build timestamp. These fields are kept
   for diagnostics and reproducibility but do not invalidate the cache merely
   because a patch release or compiler revision changed.
 
@@ -153,7 +153,7 @@ const bool compatible =
 
 Provenance remains available alongside that decision, for example
 `compiler = "glslc 1.x"` and `compiled_by_acmxvk = "2.140.0"`. If a specific
-compiler revision is later found to emit incompatible output, ACMXVK can add a
+compiler revision is later found to emit incompatible output, MXVK GPU Vision can add a
 targeted invalidation rule for that compiler/version/target combination without
 making exact compiler-version matching a permanent cache requirement.
 
@@ -179,13 +179,13 @@ specific field/path error without touching runtime state.
 
 - Discover packs from user-selected roots and installed data roots.
 - Build a catalog keyed by pack ID with duplicate-ID and missing-icon warnings.
-- Reuse the existing ACMXVK shader compiler/build logic to compile only a pack's
+- Reuse the existing MXVK GPU Vision shader compiler/build logic to compile only a pack's
   source files into its local `.acmxvk-build` directory.
 - Preserve timestamps and skip valid SPIR-V; remove or ignore interrupted
   `.acmxvk-tmp-*`, live-preview, and editor-preview files.
 - Record cache-format version, shader ABI, Vulkan target environment, and
   source/include hashes as hard compatibility metadata. Record compiler details,
-  relevant flags, ACMXVK version, platform, and build timestamp as provenance.
+  relevant flags, MXVK GPU Vision version, platform, and build timestamp as provenance.
   Reuse compiled output only when the hard keys match and no targeted
   invalidation rule applies.
 - Validate shader stages, pass count, and declared resource requirements.
@@ -203,12 +203,12 @@ no work until a source or include changes.
 - Make activation transactional and return/log clear rejection reasons.
 - Keep ordinary shaders, multipass, and playlists working as they do now.
 
-Acceptance: a running ACMXVK process switches between the normal library and two
+Acceptance: a running MXVK GPU Vision process switches between the normal library and two
 external packs without restart or partial pipeline state.
 
 ### Increment 4 — Icon-based Effect Pack browser
 
-- Add an ACMXVK-only Effect Packs menu entry and modeless browser.
+- Add an MXVK GPU Vision-only Effect Packs menu entry and modeless browser.
 - Show a responsive icon grid with name, optional description, validation/build
   status, refresh, and pack-root management.
 - Load icons asynchronously and cache scaled thumbnails so large catalogs do not
@@ -258,7 +258,7 @@ missing models produce a useful warning and do not break the active effect.
 - Keep builds without audio or MIDI functional and show capability warnings.
 
 Acceptance: an audio-reactive pack and a MIDI-controlled pack switch live without
-restarting ACMXVK, including graceful behavior when those features are disabled.
+restarting MXVK GPU Vision, including graceful behavior when those features are disabled.
 
 ### Increment 8 — Authoring, save, import, and export
 
@@ -271,7 +271,7 @@ restarting ACMXVK, including graceful behavior when those features are disabled.
   videos, logs, snapshots, or temporary files.
 - Include compiled SPIR-V only with complete compatibility metadata; consumers
   discard and rebuild cache entries whose format, ABI, Vulkan target, or content
-  hashes do not match. Preserve compiler and ACMXVK build provenance for
+  hashes do not match. Preserve compiler and MXVK GPU Vision build provenance for
   diagnostics without invalidating compatible output solely on version changes.
 - Import into a chosen user pack root with collision handling.
 
@@ -288,7 +288,7 @@ different directory/computer, imported, built, and activated.
 - Define precedence among project overrides, per-user pack state, and pack
   defaults.
 
-Acceptance: save/load/export of an ACMX project restores the same pack, controls,
+Acceptance: save/load/export of an MXVK GPU Vision project restores the same pack, controls,
 pipeline, and Deep Dream setup without rebuilding unchanged shaders.
 
 ### Increment 10 — Hardening, examples, documentation, and release readiness
@@ -313,7 +313,7 @@ load without absolute paths, and the existing full-library workflow is unchanged
 - **Partial live updates:** Pipeline, uniforms, mappings, and Deep Dream must be
   staged before a single activation sequence is published.
 - **IPC compatibility:** The shared-memory protocol must receive a version bump
-  in both interface and ACMXVK, with size assertions and Windows tests updated.
+  in both interface and MXVK GPU Vision, with size assertions and Windows tests updated.
 - **Slow model changes:** Deep Dream model loads can be asynchronous, but an old
   pack remains active until the replacement is ready.
 - **UI stalls:** Discovery, compilation, icon decoding, copying, and import/export
@@ -322,7 +322,7 @@ load without absolute paths, and the existing full-library workflow is unchanged
   bounded images, safe relative paths, and SPIR-V validation before activation.
 - **Portable compiled caches:** Treat source as authoritative. Accept exported
   SPIR-V only when its hard format/ABI/Vulkan/source/include compatibility keys
-  match and no targeted invalidation rule applies. Keep compiler and ACMXVK
+  match and no targeted invalidation rule applies. Keep compiler and MXVK GPU Vision
   build information as provenance; otherwise harmless patch releases would
   cause unnecessary rebuilds.
 
@@ -333,19 +333,19 @@ load without absolute paths, and the existing full-library workflow is unchanged
 | 2026-09-22 | Planning | Complete | Reviewed existing multipass, custom-uniform, resource-reflection, Deep Dream, MIDI/audio, project-copy, and cross-platform shared-memory paths. Defined the version 1 direction and ten-increment implementation plan. |
 | 2026-09-22 | 1 | Complete (baseline) | Added the version 1 value model, strict portable parser, cross-platform path/range/count validation, format documentation, valid/invalid fixtures, and focused automated tests. CMake and Pcons include the parser; the main executable and all five core portable test groups build and pass. A plan correction now requires intentional duplicate pass paths to be preserved before Increment 4. |
 | 2026-09-22 | 2 | Complete (baseline) | Added bounded multi-root discovery, duplicate-ID and missing-icon diagnostics, shared compiler extraction, pack-local incremental SPIR-V caches, include/manifest staleness checks, temporary cleanup, stage/resource validation, and focused build fixtures. Verified a three-pass incremental build and all ten configured tests. Hard format/ABI/Vulkan/content compatibility keys and separate build provenance remain required before compiled caches are portable export artifacts. |
-| 2026-09-22 | 3 | Complete | Added shared-memory protocol version 12 with sequenced effect-pack requests, validated pack-local cache loading, transactional live activation and rollback, existing-pipeline integration, resource provisioning, crossfades, friendly-control defaults, ordinary-workflow isolation, protocol-layout coverage, and stale-cache activation tests. ACMXVK, the Qt interface, and all eleven configured tests build and pass. |
+| 2026-09-22 | 3 | Complete | Added shared-memory protocol version 12 with sequenced effect-pack requests, validated pack-local cache loading, transactional live activation and rollback, existing-pipeline integration, resource provisioning, crossfades, friendly-control defaults, ordinary-workflow isolation, protocol-layout coverage, and stale-cache activation tests. MXVK GPU Vision, the Qt interface, and all eleven configured tests build and pass. |
 | 2026-09-22 | Plan revision | Complete | Clarified that pass order may intentionally contain repeated shader paths, kept control IDs/uniform declarations unique, moved Effect Pack MIDI semantics above device-specific CC mappings, and separated compiled-cache hard compatibility keys from diagnostic compiler/build provenance. |
-| 2026-09-22 | 4 | Implemented; live GPU smoke test pending | Added an ACMXVK-only modeless icon browser with configurable roots, asynchronous bounded discovery/icon decoding, cache status, background pack builds with pass progress, one-click live activation, normal-library return, and last-selection recall without automatic activation. Added a standalone `--build-effect-pack` command for the GUI worker, preserved repeated shader passes while compiling each unique source once, and added parser/build coverage. |
-| 2026-09-22 | 5 | Implemented; live GPU smoke test pending | Added a modeless control panel generated from pack controls, friendly labels with exact GLSL names, slider/spin editing, per-control and whole-pack reset, debounced per-pack value persistence, and A → B → A restoration. Activation publishes the selected pack and all restored uniforms in one shared-memory transaction; subsequent changes publish live. ACMXVK now ignores uniform updates aimed at a pack whose activation failed. The Qt interface and ACMXVK build, the new UI state test and all existing configured tests pass. |
-| 2026-09-22 | 6 | Implemented; live GPU smoke test pending | Added local logical-model resolution and per-pack overrides in the Effect Pack browser, with missing-model and unsupported-build status before activation. Pack activation now publishes shader, uniform, and Deep Dream requests together; ACMXVK applies the authoritative pack Dream configuration through its existing validation path and rolls back shader state if model/layer validation fails. Returning to the normal library restores the previous Dream settings. Both affected builds and all configured tests pass, including new model-resolution tests. |
+| 2026-09-22 | 4 | Implemented; live GPU smoke test pending | Added an MXVK GPU Vision-only modeless icon browser with configurable roots, asynchronous bounded discovery/icon decoding, cache status, background pack builds with pass progress, one-click live activation, normal-library return, and last-selection recall without automatic activation. Added a standalone `--build-effect-pack` command for the GUI worker, preserved repeated shader passes while compiling each unique source once, and added parser/build coverage. |
+| 2026-09-22 | 5 | Implemented; live GPU smoke test pending | Added a modeless control panel generated from pack controls, friendly labels with exact GLSL names, slider/spin editing, per-control and whole-pack reset, debounced per-pack value persistence, and A → B → A restoration. Activation publishes the selected pack and all restored uniforms in one shared-memory transaction; subsequent changes publish live. MXVK GPU Vision now ignores uniform updates aimed at a pack whose activation failed. The Qt interface and MXVK GPU Vision build, the new UI state test and all existing configured tests pass. |
+| 2026-09-22 | 6 | Implemented; live GPU smoke test pending | Added local logical-model resolution and per-pack overrides in the Effect Pack browser, with missing-model and unsupported-build status before activation. Pack activation now publishes shader, uniform, and Deep Dream requests together; MXVK GPU Vision applies the authoritative pack Dream configuration through its existing validation path and rolls back shader state if model/layer validation fails. Returning to the normal library restores the previous Dream settings. Both affected builds and all configured tests pass, including new model-resolution tests. |
 | 2026-09-22 | 7 | Implemented; live hardware smoke test pending | Finalized portable audio sources and device-independent `slider_1`–`slider_4` MIDI inputs. Validated mapping targets/ranges and rejected competing live mappings. Pack activation switches audio/MIDI mappings with the shader pipeline; audio metrics drive mapped controls per frame, while existing user MIDI profiles translate hardware CCs into logical sliders. Leaving pack mode restores normal mapping behavior; unavailable capabilities are warned about without rejecting a visual pack. Updated the complete fixture and parser tests. |
 | 2026-09-22 | 8 | Implemented; cross-machine smoke test pending | Added interface Create from Current, Save Pack As, Export, and Import workflows with asynchronous resource copy and progress. New packs capture source pass order, custom-uniform definitions/values, inferred shader resource needs, and enabled Deep Dream settings; copies of existing packs retain their audio/MIDI mappings. The transfer copies only required shader passes/includes and an optional icon, rejects traversal and symlinks, uses collision-safe destination names, and excludes rendered output/logs/temp files. It deliberately omits `.acmxvk-build` because the current cache metadata lacks the hard compatibility keys required for portable reuse. Added transfer tests and Pcons source registration. |
 | 2026-09-22 | 9 | Implemented; cross-machine smoke test pending | `.acmxproj` now records the active pack ID, relative bundled manifest, per-project control values, and optional bundled Dream model. Save/Export copies the pack's required source, includes, icon, and existing compiled cache, preserving timestamps and excluding temporary files and rendered output. Load resolves paths relative to the project, validates the manifest/cache/dependencies, and restores the pack after the shader library; invalid packs leave the ordinary library active. Project overrides take precedence over per-user state without writing them into global pack settings. Added a portable round-trip and stale-cache/path-traversal test; all five interface tests pass. The current cache validation covers format, pass order, timestamps, and SPIR-V magic, but not yet ABI/Vulkan/source hashes, so cross-machine cache reuse remains provisional and a rebuild may be required. |
-| 2026-09-22 | 10 | Implemented on Linux; native-platform and live-GPU smoke tests pending | Added cache format 2 with hard shader-ABI/Vulkan-target/source/include/per-pass content hashes and separate compiler/ACMXVK provenance; old or incompatible caches rebuild rather than silently activate. Added cache tampering, same-timestamp source-change, duplicate uniform, future-schema, and four buildable example-pack tests. The examples cover fragment, compute/multipass, history, original-frame, spectrum/audio, device-independent MIDI, and opt-in Deep Dream. CMake/Pcons install the examples, the interface can offer an incompatible project pack for rebuild, and the format guide and release notes cover authoring, project portability, migration, and troubleshooting. Linux ACMXVK and interface builds and all 11 + 5 configured tests pass. Native macOS/Windows builds and live GPU/audio/MIDI switching still require device-side validation. |
+| 2026-09-22 | 10 | Implemented on Linux; native-platform and live-GPU smoke tests pending | Added cache format 2 with hard shader-ABI/Vulkan-target/source/include/per-pass content hashes and separate compiler/MXVK GPU Vision provenance; old or incompatible caches rebuild rather than silently activate. Added cache tampering, same-timestamp source-change, duplicate uniform, future-schema, and four buildable example-pack tests. The examples cover fragment, compute/multipass, history, original-frame, spectrum/audio, device-independent MIDI, and opt-in Deep Dream. CMake/Pcons install the examples, the interface can offer an incompatible project pack for rebuild, and the format guide and release notes cover authoring, project portability, migration, and troubleshooting. Linux MXVK GPU Vision and interface builds and all 11 + 5 configured tests pass. Native macOS/Windows builds and live GPU/audio/MIDI switching still require device-side validation. |
 
 ## Current status
 
-All ten planned increments are implemented. The Linux ACMXVK engine and Qt
+All ten planned increments are implemented. The Linux MXVK GPU Vision engine and Qt
 interface build; all eleven engine and five interface tests pass. Repeated pass paths
 remain in the pipeline, with a single compile per unique source. Pack controls
 restore their saved state on return, and pack Dream settings use locally

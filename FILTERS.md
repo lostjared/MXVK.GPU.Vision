@@ -1,4 +1,4 @@
-# AcidCam GPU Filters — Kernel Reference
+# MXVK GPU Vision CUDA Filters — Kernel Reference
 
 This document describes every CUDA filter kernel in `filters.cu`. Each filter runs as a `__device__` function called per-pixel from the unified GPU kernel. There are **905 filters** total (indices 0–904).
 

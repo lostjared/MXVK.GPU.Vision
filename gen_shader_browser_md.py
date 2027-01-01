@@ -449,7 +449,7 @@ def generate_shader_markdown(shaders: list[dict]) -> str:
 def main():
     script_dir = os.path.dirname(os.path.abspath(__file__))
 
-    print("=== AcidCam GPU Effects Reference (Markdown) ===\n")
+    print("=== MXVK GPU Vision Effects Reference (Markdown) ===\n")
 
     # ---- Part I: CUDA Filters ----
     print("--- Part I: CUDA Filters ---")
@@ -491,7 +491,7 @@ def main():
 
     # ---- Combine into effects_reference.md ----
     header = (
-        "# AcidCam GPU — Effects Reference\n\n"
+        "# MXVK GPU Vision — Effects Reference\n\n"
         "Complete reference for all CUDA filter kernels and GLSL fragment shaders in ACMX2.\n\n"
         f"- **CUDA Filters:** {len(filters)}\n"
         f"- **GLSL Shaders:** {len(shaders)}\n\n"

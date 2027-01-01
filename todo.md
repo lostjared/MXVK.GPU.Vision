@@ -1,4 +1,4 @@
-# ACMXVK timeline roadmap
+# MXVK GPU Vision timeline roadmap
 
 Work through the checklist in order. Check off one feature at a time after verifying it in the editor. Keep the live Session workflow available throughout.
 

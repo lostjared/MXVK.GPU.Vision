@@ -24,7 +24,7 @@ pacman -S --noconfirm --needed \
 
 # ---- Step 5: Remaining libs ----
 pacman -S --noconfirm --needed \
-    glm mesa libglvnd ffmpeg \
+    glm mesa libglvnd ffmpeg sdl3 sdl3_ttf vulkan-headers vulkan-icd-loader shaderc jsoncpp \
     rtaudio rtmidi pulseaudio libpulse  2>/dev/null \
     && rm -rf /var/cache/pacman/pkg/*
 

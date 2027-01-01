@@ -473,24 +473,24 @@ def build_html(shaders: list[dict]) -> str:
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AcidCam GPU Shader Browser</title>
+<title>MXVK GPU Vision Shader Browser</title>
 <meta name="description" content="Browse {len(shaders)} GLSL fragment shaders for ACMX2, a real-time GPU-accelerated video effects processor. View source code with syntax highlighting, search by technique, and explore shader categories.">
 <meta name="author" content="Jared Bruni (lostjared)">
-<meta name="keywords" content="GLSL, shaders, ACMX2, AcidCam, GPU, OpenGL, CUDA, real-time video effects, fragment shader, visual effects">
+<meta name="keywords" content="GLSL, shaders, MXVK GPU Vision, ACMX2, GPU, OpenGL, CUDA, real-time video effects, fragment shader, visual effects">
 
 <!-- Open Graph / Facebook -->
 <meta property="og:type" content="website">
-<meta property="og:title" content="AcidCam GPU &mdash; GLSL Shader Browser">
+<meta property="og:title" content="MXVK GPU Vision &mdash; GLSL Shader Browser">
 <meta property="og:description" content="Browse {len(shaders)} GLSL fragment shaders for ACMX2. View source code, descriptions, and techniques for real-time GPU video effects.">
-<meta property="og:image" content="https://github.com/lostjared/acidcam-gpu/raw/main/acmx2.png">
+<meta property="og:image" content="https://github.com/lostjared/MXVK.GPU.Vision/raw/main/acmx2.png">
 <meta property="og:url" content="https://lostsidedead.biz/acmx2/shader_browser.html">
 <meta property="og:site_name" content="LostSideDead">
 
 <!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="AcidCam GPU &mdash; GLSL Shader Browser">
+<meta name="twitter:title" content="MXVK GPU Vision &mdash; GLSL Shader Browser">
 <meta name="twitter:description" content="Browse {len(shaders)} GLSL fragment shaders for ACMX2. Real-time GPU video effects with source code and syntax highlighting.">
-<meta name="twitter:image" content="https://github.com/lostjared/acidcam-gpu/raw/main/acmx2.png">
+<meta name="twitter:image" content="https://github.com/lostjared/MXVK.GPU.Vision/raw/main/acmx2.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
@@ -671,7 +671,7 @@ mark {{ background:#fff176; color:#1a1a2e; border-radius:2px; padding:0 1px; }}
 <body>
 
 <div class="topbar">
-    <h1>AcidCam GPU &mdash; GLSL Shader Browser</h1>
+    <h1>MXVK GPU Vision &mdash; GLSL Shader Browser</h1>
     <div class="search-box">
         <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
         <input type="text" id="searchInput" placeholder="Search shaders by name, description, or technique..." autocomplete="off">
@@ -734,24 +734,24 @@ function showAbout() {{
                 <p><strong>Quick Start (Container Build):</strong></p>
                 <div class="fv-code-wrap" style="max-width:640px;margin:8px 0 16px">
                     <pre><code class="language-bash">cd podman
-podman build -t acmx2-arch:latest -f Containerfile.arch .
-chmod +x run-acmx2-arch.sh
-./run-acmx2-arch.sh</code></pre>
+podman build -t mxvk-vision-arch:latest -f Containerfile.arch .
+chmod +x run-mxvk-vision-arch.sh
+./run-mxvk-vision-arch.sh</code></pre>
                 </div>
                 <p><strong>Native Build (Arch Linux):</strong></p>
                 <div class="fv-code-wrap" style="max-width:640px;margin:8px 0 16px">
                     <pre><code class="language-bash">sudo bash build-script/install-deps-arch.sh
-sudo bash build-script/acidcam-gpu-arch.sh</code></pre>
+sudo bash build-script/mxvk-vision-arch.sh</code></pre>
                 </div>
-                <p>The container run script automatically detects webcam devices, enables NVIDIA GPU passthrough, mounts PulseAudio for audio input, and opens the ACMX2 interface on your desktop.</p>
+                <p>The container run script automatically detects webcam devices, enables NVIDIA GPU passthrough, mounts PulseAudio for audio input, and opens the MXVK GPU Vision interface on your desktop.</p>
                 <br>
                 <p><strong>Downloads &amp; Links:</strong></p>
                 <ul style="margin:8px 0 8px 24px;line-height:2.2">
                     <li><a href="https://lostsidedead.biz/acmx2/shaders.zip" style="color:#1565c0;font-weight:600">&#11015; Download Shader Pack (shaders.zip)</a></li>
                     <li><a href="https://lostsidedead.biz/packs/" style="color:#1565c0">Additional Shader &amp; Model Packs</a></li>
-                    <li><a href="https://lostsidedead.biz/acmx2-explained.html" style="color:#1565c0">Project Documentation</a></li>
+                    <li><a href="https://github.com/lostjared/MXVK.GPU.Vision" style="color:#1565c0">Project Documentation</a></li>
                     <li><a href="https://lostsidedead.biz/acmx2/filter_browser.html" style="color:#1565c0">GPU Filters Explained (CUDA)</a></li>
-                    <li><a href="https://github.com/lostjared/acidcam-gpu" style="color:#1565c0">GitHub Repository</a></li>
+                    <li><a href="https://github.com/lostjared/MXVK.GPU.Vision" style="color:#1565c0">GitHub Repository</a></li>
                 </ul>
                 <br>
                 <div class="fv-technique" style="display:block;border-left-color:#2e7d32;background:linear-gradient(135deg,#e8f5e9,#c8e6c9);color:#1b5e20;max-width:780px">
@@ -966,7 +966,7 @@ showAbout();
 
 
 def main():
-    print("=== AcidCam GPU Shader Browser Generator ===")
+    print("=== MXVK GPU Vision Shader Browser Generator ===")
     print(f"Shader directory: {SHADER_DIR}")
     print(f"Output file: {OUTPUT_FILE}")
     print()

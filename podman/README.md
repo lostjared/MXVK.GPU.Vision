@@ -1,8 +1,8 @@
-# ACMX2 Podman Container (NVIDIA / CUDA Variant)
+# MXVK GPU Vision Podman Container (NVIDIA / CUDA Variant)
 
-This directory contains everything needed to build and run ACMX2 inside a rootless Podman container on an Arch Linux host with an NVIDIA GPU.
+This directory contains everything needed to build and run MXVK GPU Vision inside a rootless Podman container on an Arch Linux host with an NVIDIA GPU.
 
-> **Note:** ACMX2 itself does **not** require an NVIDIA GPU — the engine is built on OpenGL/SDL2 and runs on AMD, Intel, and Apple GPUs when configured with `-DWITH_CUDA=OFF`. The container recipe in this directory is the **CUDA-enabled variant** and is therefore NVIDIA-only. For non-NVIDIA hardware, use the native build instructions in the top-level [README.md](../README.md) with `-DWITH_CUDA=OFF`.
+This image enables CUDA and requires an NVIDIA GPU. For other Vulkan devices, see the [native build](../README.md#build-overview).
 
 ---
 
@@ -11,7 +11,7 @@ This directory contains everything needed to build and run ACMX2 inside a rootle
 | File | Purpose |
 |---|---|
 | `Containerfile.arch` | Container build definition — installs all dependencies, clones repositories, compiles all components |
-| `run-acmx2-arch.sh` | Launch script — grants X11/audio access, discovers video devices, passes the GPU through, and starts the container |
+| `run-mxvk-vision-arch.sh` | Launch script — grants X11/audio access, discovers video devices, passes the GPU through, and starts the container |
 
 ---
 
@@ -31,14 +31,14 @@ This directory contains everything needed to build and run ACMX2 inside a rootle
 From inside this directory:
 
 ```bash
-podman build -f Containerfile.arch -t acmx2-arch:latest .
+podman build -f Containerfile.arch -t mxvk-vision-arch:latest .
 ```
 
 The default CUDA architecture is `75` (Turing). Select the architecture for
 your GPU at build time when needed:
 
 ```bash
-podman build -f Containerfile.arch -t acmx2-arch:latest \
+podman build -f Containerfile.arch -t mxvk-vision-arch:latest \
   --build-arg CUDA_ARCHITECTURES=86 .
 ```
 
@@ -97,7 +97,7 @@ RUN pacman -S --noconfirm --needed \
     sdl2-compat sdl2_ttf sdl2_mixer sdl2_image \
     qt6-base qt6-tools qt6-multimedia
 ```
-SDL2 is used for the real-time OpenGL window and audio. Qt6 is used by the `acmx2_interface` GUI frontend.
+MXVK uses Vulkan and SDL3. The legacy OpenGL engine uses SDL2. Qt6 is used by the `mxvk-gui` GUI frontend.
 
 ---
 
@@ -143,8 +143,8 @@ Clones and installs **libmx2** — the MX2/MXMOD 3D model and scene library that
 ---
 
 ```dockerfile
-# Clone acidcam-gpu repo
-RUN git clone --depth=1 https://github.com/lostjared/acidcam-gpu.git
+# Clone the MXVK GPU Vision repository
+RUN git clone --depth=1 https://github.com/lostjared/MXVK.GPU.Vision.git
 ```
 Fetches the main project. All subsequent build steps work from this clone.
 
@@ -173,10 +173,10 @@ Architecture `75` targets Turing (RTX 2070/2080); pass a different
 
 ```dockerfile
 # Build ACMX2 command-line tool (-DAUDIO=ON)
-# Build ACMX2 Qt interface
+# Build MXVK GPU Vision Qt interface
 # Copy data/ alongside the build
 ```
-Builds the command-line `acmx2` tool with audio support enabled, then the `acmx2_interface` Qt GUI.
+Builds MXVK, `mxvk-vision`, and the legacy `acmx2` tool with audio support enabled, then the `mxvk-gui` Qt GUI.
 
 ---
 
@@ -187,14 +187,14 @@ RUN curl -L https://lostsidedead.biz/acmx2/models.zip ...
 ```
 Checks out the shader collection directly into `/opt/src/files/shaders` and
 downloads the model pack into `/opt/src/files/models`. The image exports
-`ACMX2_SHADER_PATH` and `ACMX2_PATH` so the CLI can locate the installed assets.
+`ACMX2_SHADER_PATH` and `ACMX2_PATH` for legacy OpenGL assets. `MXVK_VISION_PATH` points to the bundled Vulkan assets under `/usr/local/share/mxvk-vision`.
 In the GUI, select `/opt/src/files/shaders` as the shader directory the first
 time it starts.
 
 ---
 
 ```dockerfile
-CMD ["acmx2_interface"]
+CMD ["mxvk-gui"]
 ```
 The default command starts the Qt GUI. Override this with `bash` to drop into an interactive shell instead.
 
@@ -205,18 +205,18 @@ The default command starts the Qt GUI. Override this with `bash` to drop into an
 Make the script executable once:
 
 ```bash
-chmod +x run-acmx2-arch.sh
+chmod +x run-mxvk-vision-arch.sh
 ```
 
 Then launch:
 
 ```bash
-./run-acmx2-arch.sh
+./run-mxvk-vision-arch.sh
 ```
 
 ---
 
-## Run Script Explained — `run-acmx2-arch.sh`
+## Run Script Explained — `run-mxvk-vision-arch.sh`
 
 ```bash
 xhost +local:docker
@@ -227,7 +227,7 @@ Opens X11 to local connections before the `set -euo pipefail` guard runs (xhost 
 
 ```bash
 set -euo pipefail
-IMAGE="acmx2-arch:latest"
+IMAGE="mxvk-vision-arch:latest"
 ```
 Enables strict error handling — any unset variable or failed command aborts the script. `IMAGE` is the tag you built with `podman build -t`.
 
@@ -352,15 +352,15 @@ Bind mounts:
     chmod 700 /tmp/xdg
     echo "Checking audio connection..."
     pactl info || echo "pactl failed, continuing anyway..."
-    exec acmx2_interface
+    exec mxvk-gui
   '
 ```
-Inside the container: creates the XDG runtime directory, verifies the PulseAudio connection, then `exec`s the ACMX2 Qt interface (replacing the shell so the process has PID 1 within the container init scope).
+Inside the container: creates the XDG runtime directory, verifies the PulseAudio connection, then `exec`s the MXVK GPU Vision Qt interface (replacing the shell so the process has PID 1 within the container init scope).
 
 To launch the command-line tool instead, change the last line to:
 
 ```bash
-    exec acmx2
+    exec mxvk-vision
 ```
 
 Or drop to a shell for debugging:
@@ -383,7 +383,7 @@ Anything placed in `~/container_share` on your host is accessible at `/root/shar
 |---|---|
 | Target GPU architecture | Pass `--build-arg CUDA_ARCHITECTURES=<value>` to `podman build` |
 | Parallel build jobs | `Containerfile.arch` — `ENV BUILDJOBS=4` |
-| Select a specific GPU | `run-acmx2-arch.sh` — `--device nvidia.com/gpu=0` |
-| Disable camera passthrough | `run-acmx2-arch.sh` — remove the `VIDEO_DEVICES` loop and `$VIDEO_DEVICES` flag |
-| Launch CLI instead of GUI | `run-acmx2-arch.sh` — replace `acmx2_interface` with `acmx2` in the final `bash -lc` block |
-| Use a different image tag | `run-acmx2-arch.sh` — change `IMAGE="acmx2-arch:latest"` |
+| Select a specific GPU | `run-mxvk-vision-arch.sh` — `--device nvidia.com/gpu=0` |
+| Disable camera passthrough | `run-mxvk-vision-arch.sh` — remove the `VIDEO_DEVICES` loop and `$VIDEO_DEVICES` flag |
+| Launch CLI instead of GUI | `run-mxvk-vision-arch.sh` — replace `mxvk-gui` with `mxvk-vision` in the final `bash -lc` block |
+| Use a different image tag | `run-mxvk-vision-arch.sh` — change `IMAGE="mxvk-vision-arch:latest"` |

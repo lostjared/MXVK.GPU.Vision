@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=MXVK GPU Vision
+Comment=Real-time Vulkan image and video processing with programmable shaders
+Exec=mxvk-gui
+Icon=io.github.lostjared.MXVK.GPU.Vision
+Terminal=false
+Categories=AudioVideo;Video;
+StartupWMClass=mxvk-gui

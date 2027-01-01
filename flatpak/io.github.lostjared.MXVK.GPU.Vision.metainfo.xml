@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.lostjared.MXVK.GPU.Vision</id>
+  <name>MXVK GPU Vision</name>
+  <summary>Real-time Vulkan image and video processing with programmable shaders</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>BSD-2-Clause AND GPL-3.0-only</project_license>
+  <developer id="io.github.lostjared">
+    <name>LostSideDead Software</name>
+  </developer>
+  <description>
+    <p>
+      MXVK GPU Vision is an open-source, real-time visual processing application powered by Vulkan.
+      Transform images, video and live camera feeds with creative effects and programmable shaders.
+      The Qt interface also supports the legacy ACMX2 OpenGL engine. This package
+      includes both non-CUDA engines, fragment and compute shader workflows,
+      live audio and MIDI support, the Vulkan shader-library builder, and the
+      MIDI-map companion utility. It also includes the Vulkan-enabled
+      stable-diffusion.cpp sd-server executable; users provide their own
+      Stable Diffusion, LoRA, and upscale model files.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.lostjared.MXVK.GPU.Vision.desktop</launchable>
+  <provides>
+    <binary>acmx2</binary>
+    <binary>mxvk-gui</binary>
+    <binary>mxvk-vision</binary>
+    <binary>create_acmxvk_source_manifest</binary>
+    <binary>midi-map</binary>
+    <binary>sd-server</binary>
+  </provides>
+  <url type="homepage">https://github.com/lostjared/MXVK.GPU.Vision</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="2.140.0" date="2026-09-15">
+      <description>
+        <ul>
+          <li>Keep the ACMX interface responsive while switching ACMXVK shaders with the keyboard.</li>
+          <li>Condense interface-shared shader selection output to the selected shader name while retaining errors and optional render logs.</li>
+        </ul>
+      </description>
+    </release>
+    <release version="2.139.0" date="2026-09-15">
+      <description>
+        <ul>
+          <li>Make ACMXVK PNG sequences write every frame by default; optional generation intervals still select every Nth frame.</li>
+          <li>Add standalone ESRGAN video upscaling before the Vulkan shader chain, without loading a Stable Diffusion image-generation model.</li>
+          <li>Add configurable ESRGAN working resolution to the command line and Stable Diffusion settings.</li>
+          <li>Update the bundled stable-diffusion.cpp server and MXVK 0.35.0.</li>
+        </ul>
+      </description>
+    </release>
+    <release version="2.138.0" date="2026-09-13">
+      <description>
+        <ul>
+          <li>Add dedicated PNG-sequence directories for ACMXVK, including Stable Diffusion frame output.</li>
+          <li>Update the bundled MXVK requirement to version 0.34.1.</li>
+        </ul>
+      </description>
+    </release>
+    <release version="2.135.0" date="2026-09-05">
+      <description>
+        <ul>
+          <li>Add tabbed ACMXVK shader editing, inline diagnostics, completion, snippets, and live preview.</li>
+          <li>Add editor-side custom-uniform controls and fix Enter-key handling for custom-uniform values.</li>
+        </ul>
+      </description>
+    </release>
+    <release version="2.132.1" date="2026-09-05">
+      <description>
+        <ul>
+          <li>Fix ACMXVK live shader reload when Flatpak canonicalizes home paths from /home to /var/home.</li>
+        </ul>
+      </description>
+    </release>
+    <release version="2.132.0" date="2026-09-05">
+      <description>
+        <ul>
+          <li>Add the ACMXVK 0.33.1 Vulkan backend alongside ACMX2.</li>
+          <li>Add fragment and compute shader library building and live reload support.</li>
+          <li>Update the Qt interface and MIDI-map utility to their current versions.</li>
+        </ul>
+      </description>
+    </release>
+    <release version="2.101.1" date="2026-08-22">
+      <description>
+        <ul>
+          <li>Keep live shader reload indices aligned for shader filenames containing "material".</li>
+        </ul>
+      </description>
+    </release>
+    <release version="2.101.0" date="2026-08-16">
+      <description>
+        <ul>
+          <li>Synchronize Qt-to-engine shared-memory updates with a named POSIX semaphore.</li>
+        </ul>
+      </description>
+    </release>
+    <release version="2.9.2" date="2026-08-13">
+      <description>
+        <ul>
+          <li>Run shader-library exports in the background to keep the interface responsive.</li>
+          <li>Improve full 360-degree rotation handling.</li>
+        </ul>
+      </description>
+    </release>
+    <release version="2.9.1" date="2026-08-12">
+      <description>
+        <ul>
+          <li>Fix shader selection mapping for libraries, multi-pass effects, and playlists.</li>
+        </ul>
+      </description>
+    </release>
+    <release version="2.9.0" date="2026-08-12">
+      <description>
+        <ul>
+          <li>Add File menu actions for loading shader libraries and recently used libraries.</li>
+        </ul>
+      </description>
+    </release>
+    <release version="2.8.0" date="2026-08-10">
+      <description>
+        <ul>
+          <li>Add a shader library builder for creating portable fragment and compute shader collections.</li>
+        </ul>
+      </description>
+    </release>
+    <release version="2.7.1" date="2026-08-10">
+      <description>
+        <ul>
+          <li>Fix Default-resolution window sizing for low-resolution video input under Flatpak.</li>
+        </ul>
+      </description>
+    </release>
+    <release version="2.7.0" date="2026-08-09">
+      <description>
+        <ul>
+          <li>Add OpenGL compute shaders, including mixed fragment and compute multipass chains and binary caching.</li>
+          <li>Add compute-shader authoring and shader-type display to the Qt interface.</li>
+          <li>Add a searchable built-in shader uniform reference and faster multipass replacement.</li>
+          <li>Filter duplicate secondary V4L2 camera nodes on Linux.</li>
+          <li>Retain the Intel IPP-optimized OpenCV 4.12.0 build and runtime SIMD dispatch.</li>
+        </ul>
+      </description>
+    </release>
+    <release version="2.6.1" date="2026-08-07">
+      <description>
+        <ul>
+          <li>Make shader-editor current-line and GLSL syntax colors adapt to light and dark interface themes.</li>
+          <li>Build OpenCV with Intel IPP 2022.1.0 and runtime SIMD dispatch for optimized x86_64 CPU processing.</li>
+          <li>Add a direct documentation link to the Flatpak release page.</li>
+        </ul>
+      </description>
+    </release>
+    <release version="2.6.0" date="2026-08-06">
+      <description>
+        <ul>
+          <li>Add sequential M3U/M3U8 audio playback with full-playlist repeat.</li>
+          <li>Add a Qt M3U playlist editor with ordering, sorting, shuffling, open, and save actions.</li>
+          <li>Show the current audible track filename in the playback HUD.</li>
+        </ul>
+      </description>
+    </release>
+  </releases>
+</component>

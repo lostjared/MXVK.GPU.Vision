@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ACMX2 Podman Container Guide</title>
+    <title>MXVK GPU Vision Podman Container Guide</title>
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -423,7 +423,7 @@
 </head>
 <body>
     <header>
-        <div class="logo">ACM<span>X2</span></div>
+        <div class="logo">MXVK <span>GPU Vision</span></div>
         <p class="tagline">Podman Container Deployment Guide</p>
         <div class="badge-container">
             <span class="badge"><span class="badge-icon">🐳</span> Podman / Docker</span>
@@ -451,7 +451,7 @@
                 <li><a href="#overview">Overview</a></li>
                 <li><a href="#prerequisites">System Prerequisites</a></li>
                 <li><a href="#run-script">Creating the Run Script</a></li>
-                <li><a href="#execution">Running ACMX2</a></li>
+                <li><a href="#execution">Running MXVK GPU Vision</a></li>
                 <li><a href="#troubleshooting">Troubleshooting Common Issues</a></li>
                 <li><a href="#build-arch">Building from Source (Arch Linux)</a></li>
             </ol>
@@ -461,23 +461,23 @@
         <section id="overview">
             <h2><span class="step-number">1</span> Overview</h2>
             <div style="text-align: center; margin: 30px 0;">
-                <img src="ACMX2-ss.png" alt="ACMX2 Screenshot" style="max-width: 100%; height: auto; border-radius: 8px; border: 2px solid var(--accent-primary); box-shadow: 0 0 30px var(--accent-glow);">
+                <img src="ACMX2-ss.png" alt="Legacy ACMX2 interface" style="max-width: 100%; height: auto; border-radius: 8px; border: 2px solid var(--accent-primary); box-shadow: 0 0 30px var(--accent-glow);">
             </div>
             <p>
-                <strong>ACMX2</strong> is a powerful GPU-accelerated video processing tool that applies real-time OpenGL shader effects 
-                to webcam feeds or video files. This guide provides step-by-step instructions for deploying ACMX2 using a pre-built 
-                Podman container, eliminating the need to manually compile dependencies like OpenCV, CUDA, and Qt6.
+                <strong>MXVK GPU Vision</strong> is an open-source, real-time visual processing application powered by Vulkan.
+                Transform images, video and camera feeds with creative effects and programmable shaders.
+                <a href="#build-arch">Build the container image</a> before running the launcher below.
             </p>
             
             <div class="info-box">
                 <div class="info-box-title">💡 What's Included in the Container</div>
-                <p>The ACMX2 container comes pre-built with:</p>
+                <p>The MXVK GPU Vision container includes:</p>
                 <ul>
-                    <li><strong>NVIDIA CUDA 13.1</strong> - GPU acceleration support</li>
-                    <li><strong>OpenCV 4.13.0</strong> - Built with CUDA support for optimized video processing</li>
+                    <li><strong>NVIDIA CUDA</strong> - GPU acceleration support</li>
+                    <li><strong>OpenCV</strong> - Built with CUDA support for optimized video processing</li>
                     <li><strong>Qt6</strong> - Modern graphical user interface</li>
                     <li><strong>FFmpeg</strong> - Video encoding and decoding</li>
-                    <li><strong>libmx2 (MX2 Engine)</strong> - Core rendering engine</li>
+                    <li><strong>MXVK and libmx2</strong> - Vulkan and legacy OpenGL rendering</li>
                     <li><strong>Pre-loaded Shaders & Models</strong> - Ready-to-use effect libraries</li>
                 </ul>
             </div>
@@ -486,7 +486,7 @@
         <!-- Prerequisites Section -->
         <section id="prerequisites">
             <h2><span class="step-number">2</span> System Prerequisites</h2>
-            <p>Before pulling and running the ACMX2 container, ensure your system meets the following requirements:</p>
+            <p>Before building and running the MXVK GPU Vision container, ensure your system meets the following requirements:</p>
 
             <div class="requirements-grid">
                 <div class="requirement-card">
@@ -570,10 +570,10 @@ distribution=$(. /etc/os-release;echo $ID$VERSION_ID)
         <!-- Run Script Section -->
         <section id="run-script">
             <h2><span class="step-number">4</span> Creating the Run Script</h2>
-            <p>Create a shell script that configures all the necessary environment variables, volume mounts, and device passthrough settings to run ACMX2 with full GPU, audio, and display support.</p>
+            <p>Create a shell script that configures all the necessary environment variables, volume mounts, and device passthrough settings to run MXVK GPU Vision with full GPU, audio, and display support.</p>
 
             <h3>Step 4.1: Create the Script File</h3>
-            <p>Create a new file called <span class="inline-code">run-acmx2.sh</span> in your preferred location:</p>
+            <p>Create a new file called <span class="inline-code">run-mxvk-vision.sh</span> in your preferred location:</p>
 
             <div class="code-container">
                 <div class="code-header">
@@ -581,8 +581,8 @@ distribution=$(. /etc/os-release;echo $ID$VERSION_ID)
                     <button class="copy-btn" onclick="copyCode(this)">Copy</button>
                 </div>
                 <pre><code><span class="comment"># Create the script file</span>
-<span class="command">touch</span> ~/run-acmx2.sh
-<span class="command">chmod</span> +x ~/run-acmx2.sh</code></pre>
+<span class="command">touch</span> ~/run-mxvk-vision.sh
+<span class="command">chmod</span> +x ~/run-mxvk-vision.sh</code></pre>
             </div>
 
             <h3>Step 4.2: Add the Script Content</h3>
@@ -590,14 +590,14 @@ distribution=$(. /etc/os-release;echo $ID$VERSION_ID)
 
             <div class="code-container">
                 <div class="code-header">
-                    <span class="code-lang">run-acmx2.sh</span>
+                    <span class="code-lang">run-mxvk-vision.sh</span>
                     <button class="copy-btn" onclick="copyCode(this)">Copy</button>
                 </div>
                 <pre><code><span class="comment">#!/bin/bash</span>
 <span class="comment"># ==============================================================================</span>
-<span class="comment"># ACMX2 Podman Container Launch Script</span>
+<span class="comment"># MXVK GPU Vision Podman Container Launch Script</span>
 <span class="comment"># ==============================================================================</span>
-<span class="comment"># This script launches the ACMX2 container with full GPU, audio, and display</span>
+<span class="comment"># This script launches the MXVK GPU Vision container with full GPU, audio, and display</span>
 <span class="comment"># support. It configures X11 forwarding, PulseAudio passthrough, and mounts</span>
 <span class="comment"># a shared directory for file exchange with the container.</span>
 <span class="comment"># ==============================================================================</span>
@@ -609,7 +609,7 @@ xhost +local:docker
 <span class="keyword">set</span> <span class="flag">-euo</span> pipefail
 
 <span class="comment"># Container image to use</span>
-<span class="variable">IMAGE</span>=<span class="string">"ghcr.io/lostjared/acmx2:latest"</span>
+<span class="variable">IMAGE</span>=<span class="string">"mxvk-vision-arch:latest"</span>
 
 <span class="comment"># ==============================================================================</span>
 <span class="comment"># AUDIO CONFIGURATION</span>
@@ -668,7 +668,7 @@ xhost +local:docker
     chmod 700 /tmp/xdg
     echo "Checking audio connection..."
     pactl info || echo "pactl failed, continuing anyway..."
-    exec /opt/src/acidcam-gpu/ACMX2/interface/build/acmx2_interface
+    exec mxvk-gui
   '</span></code></pre>
             </div>
 
@@ -693,17 +693,17 @@ xhost +local:docker
 
             <div class="code-container">
                 <div class="code-header">
-                    <span class="code-lang">exec-acmx2.sh</span>
+                    <span class="code-lang">exec-mxvk-vision.sh</span>
                     <button class="copy-btn" onclick="copyCode(this)">Copy</button>
                 </div>
                 <pre><code><span class="comment">#!/bin/bash</span>
-<span class="comment"># ACMX2 Container Shell Access Script</span>
+<span class="comment"># MXVK GPU Vision Container Shell Access Script</span>
 <span class="comment"># Use this script to get a bash shell inside the container</span>
 
 xhost +local:docker
 <span class="keyword">set</span> <span class="flag">-euo</span> pipefail
 
-<span class="variable">IMAGE</span>=<span class="string">"ghcr.io/lostjared/acmx2:latest"</span>
+<span class="variable">IMAGE</span>=<span class="string">"mxvk-vision-arch:latest"</span>
 <span class="variable">PULSE_SOCKET</span>=<span class="string">"/run/user/$(id -u)/pulse/native"</span>
 <span class="variable">PULSE_COOKIE</span>=<span class="string">"$HOME/.config/pulse/cookie"</span>
 
@@ -716,7 +716,7 @@ xhost +local:docker
 <span class="keyword">fi</span>
 
 <span class="keyword">exec</span> <span class="command">podman</span> run <span class="flag">-it</span> \
-  <span class="flag">--name</span> acmx2_shell \
+  <span class="flag">--name</span> mxvk-vision_shell \
   <span class="flag">--security-opt</span>=label=disable \
   <span class="flag">--net</span>=host \
   <span class="flag">--cap-add</span>=SYS_NICE \
@@ -744,8 +744,8 @@ xhost +local:docker
 
         <!-- Execution Section -->
         <section id="execution">
-            <h2><span class="step-number">5</span> Running ACMX2</h2>
-            <p>With the container image pulled and your run script created, you're ready to launch ACMX2!</p>
+            <h2><span class="step-number">5</span> Running MXVK GPU Vision</h2>
+            <p>With the container image built and your run script created, you're ready to launch MXVK GPU Vision!</p>
 
             <h3>Step 5.1: Execute the Script</h3>
             <p>Run the script from your terminal:</p>
@@ -758,21 +758,21 @@ xhost +local:docker
                 <pre><code><span class="comment"># Navigate to where you saved the script</span>
 <span class="command">cd</span> ~
 
-<span class="comment"># Run the ACMX2 container</span>
-./run-acmx2.sh</code></pre>
+<span class="comment"># Run the MXVK GPU Vision container</span>
+./run-mxvk-vision.sh</code></pre>
             </div>
 
             <h3>Step 5.2: What to Expect</h3>
             <p>When the container starts successfully, you should see:</p>
             <ol>
                 <li>A brief audio check message indicating PulseAudio status</li>
-                <li>The ACMX2 Qt6 graphical interface window appearing on your screen</li>
+                <li>The MXVK GPU Vision Qt6 graphical interface window appearing on your screen</li>
                 <li>Your webcam feed (if connected) ready for shader effects</li>
             </ol>
 
             <div class="info-box success">
                 <div class="info-box-title">🎉 You're Ready!</div>
-                <p>ACMX2 is now running! Use the interface to:</p>
+                <p>MXVK GPU Vision is now running! Use the interface to:</p>
                 <ul>
                     <li>Select and apply shader effects in real-time</li>
                     <li>Record processed video output</li>
@@ -878,7 +878,7 @@ xhost +local:docker
                     <button class="copy-btn" onclick="copyCode(this)">Copy</button>
                 </div>
                 <pre><code><span class="comment"># Remove existing container</span>
-<span class="command">podman</span> rm acmx2_shell
+<span class="command">podman</span> rm mxvk-vision_shell
 
 <span class="comment"># Or use --rm flag in the run script to auto-remove on exit</span>
 <span class="comment"># Add: --rm after "podman run -it"</span></code></pre>
@@ -889,7 +889,7 @@ xhost +local:docker
         <section id="build-arch">
             <h2><span class="step-number">★</span> Building from Source (Arch Linux)</h2>
             <p>
-                If you prefer to build the container image yourself, the repository includes
+                The repository includes
                 <span class="inline-code">podman/Containerfile.arch</span> — an Arch Linux-based build that
                 installs <span class="inline-code">opencv-cuda</span> directly from pacman, skipping a manual
                 OpenCV compile.
@@ -910,7 +910,7 @@ xhost +local:docker
                     <span class="code-lang">Bash</span>
                     <button class="copy-btn" onclick="copyCode(this)">Copy</button>
                 </div>
-                <pre><code><span class="command">cd</span> acidcam-gpu/podman</code></pre>
+                <pre><code><span class="command">cd</span> MXVK.GPU.Vision/podman</code></pre>
             </div>
 
             <h3>Step 2: Build the container image</h3>
@@ -920,8 +920,8 @@ xhost +local:docker
                     <span class="code-lang">Bash</span>
                     <button class="copy-btn" onclick="copyCode(this)">Copy</button>
                 </div>
-                <pre><code><span class="comment"># Build and tag as acmx2-arch</span>
-<span class="command">podman</span> build <span class="flag">-t</span> acmx2-arch <span class="flag">-f</span> Containerfile.arch .</code></pre>
+                <pre><code><span class="comment"># Build and tag as mxvk-vision-arch</span>
+<span class="command">podman</span> build <span class="flag">-t</span> mxvk-vision-arch <span class="flag">-f</span> Containerfile.arch .</code></pre>
             </div>
 
             <div class="info-box warning">
@@ -948,18 +948,18 @@ xhost +local:docker
                     <span class="code-lang">Bash</span>
                     <button class="copy-btn" onclick="copyCode(this)">Copy</button>
                 </div>
-                <pre><code><span class="command">podman</span> images | <span class="command">grep</span> acmx2-arch</code></pre>
+                <pre><code><span class="command">podman</span> images | <span class="command">grep</span> mxvk-vision-arch</code></pre>
             </div>
 
             <h3>Step 5: Launch with the Arch run script</h3>
-            <p>Use <span class="inline-code">run-acmx2-arch.sh</span> from the <span class="inline-code">podman/</span> directory. It handles GPU passthrough, X11, PulseAudio, all webcam devices, and a shared host directory.</p>
+            <p>Use <span class="inline-code">run-mxvk-vision-arch.sh</span> from the <span class="inline-code">podman/</span> directory. It handles GPU passthrough, X11, PulseAudio, all webcam devices, and a shared host directory.</p>
             <div class="code-container">
                 <div class="code-header">
                     <span class="code-lang">Bash</span>
                     <button class="copy-btn" onclick="copyCode(this)">Copy</button>
                 </div>
-                <pre><code><span class="command">chmod</span> +x run-acmx2-arch.sh
-<span class="command">./run-acmx2-arch.sh</span></code></pre>
+                <pre><code><span class="command">chmod</span> +x run-mxvk-vision-arch.sh
+<span class="command">./run-mxvk-vision-arch.sh</span></code></pre>
             </div>
 
             <div class="info-box success">
@@ -977,12 +977,12 @@ xhost +local:docker
 
     <footer>
         <p>
-            <strong>ACMX2</strong> &mdash; GPU-Accelerated Real-Time Video Effects<br>
+            <strong>MXVK GPU Vision</strong> &mdash; Vulkan Image and Video Processing<br>
             Created by <a href="https://github.com/lostjared" target="_blank">LostJared</a> |
-            <a href="https://github.com/lostjared/acidcam-gpu" target="_blank">GitHub Repository</a>
+            <a href="https://github.com/lostjared/MXVK.GPU.Vision" target="_blank">GitHub Repository</a>
         </p>
         <p style="margin-top: 15px;">
-            Container Image: <span class="inline-code">ghcr.io/lostjared/acmx2:latest</span>
+            Container Image: <span class="inline-code">mxvk-vision-arch:latest</span>
         </p>
     </footer>
 

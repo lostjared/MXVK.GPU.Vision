@@ -1,8 +1,10 @@
+> This reference documents the legacy ACMX2 OpenGL engine and CUDA library. See the [MXVK GPU Vision guide](README.md) for the Vulkan application and current build instructions.
+
 # LostSideDead — ACMX2 Technical Reference
 u
 ![Sreenshot1](https://lostsidedead.biz/acmx2.jpg)
 
-Source: <https://github.com/lostjared/acidcam-gpu>
+Source: <https://github.com/lostjared/MXVK.GPU.Vision>
 
 ---
 
@@ -482,18 +484,18 @@ The project requires a very specific dependency stack  not all of it is availabl
 ### Build Order
 
 1. Build and install `libmx2/libmx` (with OpenGL support): `cmake .. -DEXAMPLES=OFF -DOPENGL=ON && make -j$(nproc) && sudo make install`
-2. Build and install `acidcam-gpu/MXWrite`: `cmake .. && make -j$(nproc) && sudo make install`
+2. Build and install `MXWrite`: `cmake .. && make -j$(nproc) && sudo make install`
 3. Build and install the `acidcam-gpu` library and CLI: `cmake .. && make -j$(nproc) && sudo make install`. This installs the shared library, headers, and CMake package config so downstream projects can use `find_package(acidcam-gpu)`.
 4. Optionally build and install the Qt ACMX2 interface.
 5. Optionally build the MIDI Map tool: `cd ACMX2/interface/midi-map && mkdir build && cd build && cmake .. && make -j$(nproc)`. This standalone Qt6 application creates MIDI controller mapping files (`.midi_cfg`) for use with ACMX2's `--midi-map` option.
 
 ### Container Distribution (Podman)
 
-The primary distribution mechanism for end users is a Podman container image: [Podman Container file](https://github.com/lostjared/acidcam-gpu/tree/main/podman). This automates the build process. To run it:
+The primary distribution mechanism for end users is a Podman container image: [Podman Container file](https://github.com/lostjared/MXVK.GPU.Vision/tree/main/podman). This automates the build process. To run it:
 
 - Host must have NVIDIA drivers and NVIDIA Container Toolkit for Podman installed.
-- `podman build -t acmx2-arch:latest -f Containerfile.arch`
-- The run script (`podman/run-acmx2-arch.sh`) passes GPU access, camera device (`/dev/video0`), audio device, and X11 display socket into the container so the app appears on the host desktop with full hardware access.
+- `podman build -t mxvk-vision-arch:latest -f Containerfile.arch`
+- The run script (`podman/run-mxvk-vision-arch.sh`) passes GPU access, camera device (`/dev/video0`), audio device, and X11 display socket into the container so the app appears on the host desktop with full hardware access.
 - This approach means users on Bazzite, Arch, or other NVIDIA-equipped Linux systems can run a fully GPU-accelerated visual effects tool without any build steps.
 
 ### Development Environment
@@ -534,9 +536,9 @@ The project is developed on **Bazzite Linux** using **Arch Linux containers via 
 ### Ops + Deployment
 
 - `podman/Containerfile.arch`  Build containerized runtime image
-- `podman/run-acmx2-arch.sh`  GPU/camera/audio passthrough run script
-- `acidcam-gpu/scripts/*`  OpenCV CUDA and environment helper scripts
-- `acidcam-gpu/scripts/export-distrobox.sh`  export applications from Distrobox to host desktop with icons and `.desktop` files
+- `podman/run-mxvk-vision-arch.sh`  GPU/camera/audio passthrough run script
+- `scripts/*`  OpenCV CUDA and environment helper scripts
+- `scripts/export-distrobox.sh`  export applications from Distrobox to host desktop with icons and `.desktop` files
 
 ### Expanded Meaning of Each Code Map Item
 
@@ -556,7 +558,7 @@ The project is developed on **Bazzite Linux** using **Arch Linux containers via 
 - **`acidcam-gpu/src/filters.cu`:** massive effect implementation + dispatch switch; this file is the core visual transformation engine.
 - **`acidcam-gpu/app/main_cv.cu`:** standalone CLI proving the CUDA pipeline without the full ACMX2 UI stack.
 - **`podman/Containerfile` and scripts:** reproducible deployment path for camera/GPU-enabled container runs.
-- **`acidcam-gpu/scripts/export-distrobox.sh`:** exports ACMX2 applications from Distrobox to the host desktop with icons and `.desktop` files.
+- **`scripts/export-distrobox.sh`:** exports ACMX2 applications from Distrobox to the host desktop with icons and `.desktop` files.
 
 ## End-to-End Runtime Flow
 

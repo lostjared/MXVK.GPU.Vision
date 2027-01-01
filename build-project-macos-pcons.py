@@ -6,10 +6,10 @@ dependencies, checks out libmx2 and MXVK if necessary, then stages every
 project under one local prefix.  It never uses sudo.
 
 Environment overrides mirror build-project-macos-cmake.sh:
-  ACMX_MACOS_BUILD_DIRECTORY, ACMX_MACOS_INSTALL_PREFIX,
+  MXVK_VISION_MACOS_BUILD_DIRECTORY, MXVK_VISION_MACOS_INSTALL_PREFIX,
   LIBMX2_SOURCE_DIR, MXVK_SOURCE_DIR.
 
-Use --stable-diffusion to build ACMXVK's local sd-server client. Deep Dream is
+Use --stable-diffusion to build MXVK GPU Vision's local sd-server client. Deep Dream is
 not available on macOS because it requires CUDA.
 """
 
@@ -29,6 +29,7 @@ MXVK_REPOSITORY = "https://github.com/lostjared/MXVK.git"
 LIBMX2_REPOSITORY = "https://github.com/lostjared/libmx2.git"
 
 BREW_PACKAGES = (
+    "cmake",
     "git",
     "ninja",
     "pkgconf",
@@ -177,7 +178,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--mxvk-source", type=Path, help="existing MXVK checkout")
     parser.add_argument("--skip-brew", action="store_true", help="do not install Homebrew packages")
     parser.add_argument("--dry-run", action="store_true", help="print commands without running them")
-    parser.add_argument("--stable-diffusion", action="store_true", help="enable ACMXVK's sd-server client (requires curl and jsoncpp)")
+    parser.add_argument("--stable-diffusion", action="store_true", help="enable MXVK GPU Vision's sd-server client (requires curl and jsoncpp)")
     parser.add_argument("--deep-dream", action="store_true", help="unsupported on macOS because Deep Dream requires CUDA")
     return parser.parse_args()
 
@@ -209,17 +210,17 @@ def main() -> int:
         print("Installing required Homebrew packages...")
         run(["brew", "install", *BREW_PACKAGES], dry_run=args.dry_run)
     environment = brew_environment()
-    for command in ("git", "uvx", "glslc", "pkg-config"):
+    for command in ("cmake", "git", "uvx", "glslc", "pkg-config"):
         require_command(command, environment)
     opencv_package = find_opencv_package(environment, args.dry_run)
 
     build_dir = args.build_dir or Path(
-        os.environ.get(
+        os.environ.get("MXVK_VISION_MACOS_BUILD_DIRECTORY") or os.environ.get(
             "ACMX_MACOS_BUILD_DIRECTORY", ROOT_DIR.parent / f"{ROOT_DIR.name}-macos-pcons-build"
         )
     )
     install_prefix = args.prefix or Path(
-        os.environ.get(
+        os.environ.get("MXVK_VISION_MACOS_INSTALL_PREFIX") or os.environ.get(
             "ACMX_MACOS_INSTALL_PREFIX", ROOT_DIR.parent / f"{ROOT_DIR.name}-macos-pcons-prefix"
         )
     )
@@ -286,10 +287,10 @@ def main() -> int:
         environment=environment,
         dry_run=args.dry_run,
     )
-    print("Building ACMXVK with Pcons...")
+    print("Building MXVK GPU Vision with Pcons...")
     pcons_build(
-        ROOT_DIR / "ACMXVK",
-        build_dir / "acmxvk",
+        ROOT_DIR / "MXVK.GPU.Vision",
+        build_dir / "mxvk-vision",
         install_prefix,
         [
             "PREFIX=" + str(install_prefix),
@@ -308,8 +309,14 @@ def main() -> int:
         dry_run=args.dry_run,
     )
     print("Building the Qt interface with Pcons...")
+    stage = build_dir / "gui-sources"
+    run(
+        ["cmake", f"-DSTAGE={stage}", "-P", str(ROOT_DIR / "MXVK.GPU.Vision/interface/prepare.cmake")],
+        environment=environment,
+        dry_run=args.dry_run,
+    )
     pcons_build(
-        ROOT_DIR / "ACMX2" / "interface",
+        stage / "interface",
         build_dir / "interface",
         install_prefix,
         [],

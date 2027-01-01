@@ -11,8 +11,8 @@ requires-python = ">=3.8"
 dependencies = ["numpy>=1.21"]
 
 [project.urls]
-Homepage = "https://github.com/lostjared/acidcam-gpu"
-Repository = "https://github.com/lostjared/acidcam-gpu"
+Homepage = "https://github.com/lostjared/MXVK.GPU.Vision"
+Repository = "https://github.com/lostjared/MXVK.GPU.Vision"
 
 [tool.scikit-build]
 cmake.version = ">=3.15"
