@@ -60,6 +60,14 @@ foreach(path IN LISTS inputs)
         set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${src}")
     endif()
     file(READ "${src}" text)
+    # Inherit the live application theme. A dialog-local copy takes precedence
+    # over later changes made with Apply, even when the dialog is reopened.
+    if(path MATCHES "[.]cpp$")
+        string(REGEX REPLACE "\n +acmx2::applyCustomStyleIfEnabled\\((this|&[a-zA-Z_]+)\\);" "" text "${text}")
+        if(path STREQUAL "settings.cpp")
+            string(REPLACE "    setStyleSheet(qApp->styleSheet());\n" "" text "${text}")
+        endif()
+    endif()
     if(path MATCHES "^timeline-.*[.]cpp$")
         vision_style_timeline("${path}")
     endif()
@@ -128,6 +136,37 @@ endif()
 #define VERSION_INFO "v" ACMXVK_VERSION_INFO]] text "${text}")
             string(REPLACE "ACMX2" "MXVK GPU Vision" text "${text}")
         elseif(path STREQUAL "main_window.cpp")
+            # Older settings can pair a browsed preset name with different QSS.
+            # Keep the saved text authoritative and commit the name only on Apply/Save.
+            string(REPLACE [[presetCombo->addItem(preset.first);]]
+                [[presetCombo->addItem(preset.first, preset.second);]] text "${text}")
+            string(REPLACE [[presetCombo->setCurrentIndex(presetIndex);]]
+                [[presetCombo->setCurrentIndex(presetCombo->itemData(presetIndex).toString() == customStyleSheet ? presetIndex : 0);]] text "${text}")
+            string(REPLACE [[connect(presetCombo, &QComboBox::currentTextChanged, &dialog, [editor, &presetStyles, &appSettings](const QString &name) {
+        for (const auto &preset : presetStyles) {
+            if (preset.first == name) {
+                editor->setPlainText(preset.second);
+                appSettings.setValue("customStylePreset", name);
+                break;
+            }
+        }
+    });]]
+                [[connect(presetCombo, &QComboBox::currentTextChanged, &dialog, [presetCombo, editor]() {
+        editor->setPlainText(presetCombo->currentData().toString());
+    });
+    connect(editor, &QPlainTextEdit::textChanged, &dialog, [presetCombo, editor]() {
+        if (presetCombo->currentIndex() > 0 && editor->toPlainText() != presetCombo->currentData().toString()) {
+            const QSignalBlocker blocker(presetCombo);
+            presetCombo->setCurrentIndex(0);
+        }
+    });]] text "${text}")
+            string(REPLACE [[customStyleSheet = editor->toPlainText();]]
+                [[customStyleSheet = editor->toPlainText();
+        presetCombo->setItemData(0, customStyleSheet);]] text "${text}")
+            if(NOT text MATCHES "presetCombo->currentData" OR NOT text MATCHES "presetCombo->setItemData")
+                message(FATAL_ERROR "Could not configure the Vision custom style editor")
+            endif()
+
             # Change suggested filenames only. The JSON format remains acmx-project.
             string(REPLACE [[tr("acmx-project")]] [[tr("mxvk-vision-project")]] text "${text}")
             string(REPLACE [[projectName = QStringLiteral("acmx-project")]] [[projectName = QStringLiteral("mxvk-vision-project")]] text "${text}")
