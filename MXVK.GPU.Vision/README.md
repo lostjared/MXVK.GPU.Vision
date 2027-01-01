@@ -167,6 +167,16 @@ libraries linked by the interface. Put it on PATH or use **FFmpeg path**
 in the media bin. Windows also checks the application directory and
 `C:\msys64\ucrt64\bin`.
 
+If a matched portrait still fails during **Preview effects** at some sizes,
+rebuild and install [MXVK](https://github.com/lostjared/MXVK) with the padded
+FFmpeg RGBA conversion fix, then relink `mxvk-vision`. The timeline keeps the
+matched output dimensions. For example, a 1656×2278 image previews at 392×540
+and exports at 1656×2278.
+
+To test both sizes on a Vulkan device, put `ffmpeg` and `ffprobe` on PATH,
+configure the renderer with `-DMXVK_VISION_TEST_RENDERING=ON`, build it and
+run `ctest -R vision_portrait_preview --output-on-failure` in its build directory.
+
 The launcher uses SDL2 for audio monitoring when available at build time.
 Playback follows the audio device's clock and skips late video frames to
 stay in sync. If the device cannot open, the monitor continues silently

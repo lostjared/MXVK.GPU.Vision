@@ -990,6 +990,21 @@ target_compile_definitions(mxvk-vision PRIVATE
 )
 
 if(BUILD_TESTING)
+    option(MXVK_VISION_TEST_RENDERING "Run rendering tests that require a Vulkan device and FFmpeg tools" OFF)
+    if(MXVK_VISION_TEST_RENDERING)
+        find_program(FFMPEG_EXECUTABLE ffmpeg REQUIRED)
+        find_program(FFPROBE_EXECUTABLE ffprobe REQUIRED)
+        add_test(NAME vision_portrait_preview
+            COMMAND "${CMAKE_COMMAND}"
+                -DRENDERER=$<TARGET_FILE:mxvk-vision>
+                -DSHADER=${ACMXVK_PASSTHROUGH_SHADER}
+                -DFFMPEG=${FFMPEG_EXECUTABLE}
+                -DFFPROBE=${FFPROBE_EXECUTABLE}
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/verify_portrait_preview.cmake"
+        )
+        set_tests_properties(vision_portrait_preview PROPERTIES TIMEOUT 90)
+    endif()
+
     add_test(NAME vision_version COMMAND mxvk-vision --version)
     set_tests_properties(vision_version PROPERTIES PASS_REGULAR_EXPRESSION "MXVK GPU Vision v${PROJECT_VERSION} [(]mxvk-vision[)]")
     add_test(NAME vision_help COMMAND mxvk-vision --help)
