@@ -64,6 +64,16 @@ foreach(path IN LISTS inputs)
         string(REPLACE "/opt/acmx" "/opt/mxvk-vision" text "${text}")
         string(REPLACE "acmx2_interface" "mxvk-gui" text "${text}")
         if(path STREQUAL "CMakeLists.txt" AND NOT CMAKE_SCRIPT_MODE_FILE)
+            configure_file("${CMAKE_CURRENT_LIST_DIR}/timeline-reopen-test.cpp" "${out}/tests/timeline-reopen-test.cpp" COPYONLY)
+            string(APPEND text [[
+
+if(BUILD_TESTING)
+    add_executable(vision_timeline_reopen_test tests/timeline-reopen-test.cpp timeline-workspace.cpp)
+    target_include_directories(vision_timeline_reopen_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(vision_timeline_reopen_test PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
+    add_test(NAME vision_timeline_reopen COMMAND vision_timeline_reopen_test)
+endif()
+]])
             foreach(part MAJOR MINOR PATCH)
                 string(REGEX REPLACE "set\\(LAUNCHER_${part}_VERSION [0-9]+\\)"
                     "set(LAUNCHER_${part}_VERSION ${PROJECT_VERSION_${part}})" text "${text}")
@@ -96,12 +106,18 @@ foreach(path IN LISTS inputs)
 #endif]] text "${text}")
         elseif(path STREQUAL "timeline-workspace.hpp")
             string(REPLACE "#include <QMainWindow>" "#include \"timeline-panel-widths.hpp\"" text "${text}")
-            string(REPLACE "bool first_show = true;" "TimelinePanelWidths panelWidths;\n        bool first_show = true;" text "${text}")
+            string(REPLACE "bool first_show = true;" "TimelinePanelWidths panelWidths{this, panels, settings};\n        bool first_show = true;" text "${text}")
         elseif(path STREQUAL "timeline-workspace.cpp")
             string(REPLACE "resizeDocks({panels[0], panels[1], panels[2]}, {230, 600, 410}, Qt::Horizontal);"
-                "panelWidths.apply(this, panels);" text "${text}")
+                "panelWidths.applyDefaults();" text "${text}")
+            string(REPLACE [[if (!restore_layout("last"))]]
+                [[if (!(settings.value("openSaved", true).toBool() && restore_layout("saved")) && !restore_layout("last"))]] text "${text}")
             string(REPLACE "restoreState(data, layout_version)"
-                "panelWidths.restore(this, data, layout_version)" text "${text}")
+                "panelWidths.restore(key, data, layout_version)" text "${text}")
+            foreach(key saved last)
+                string(REPLACE "settings.setValue(\"${key}\", saveState(layout_version));"
+                    "panelWidths.save(\"${key}\", layout_version);" text "${text}")
+            endforeach()
         elseif(path STREQUAL "version_info.hpp")
             string(REGEX REPLACE [[#define VERSION_INFO "[^"]+"]]
                 [[#include "vision_version.hpp"
