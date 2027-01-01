@@ -116,6 +116,20 @@ endif()
             string(REPLACE [[QStringLiteral("acmxvk") : QStringLiteral("acmx2");
 #endif]] [[visionExecutable("mxvk-vision") : QStringLiteral("acmx2");
 #endif]] text "${text}")
+        elseif(path STREQUAL "timeline-transitions.cpp")
+            # Matroska can report different rates for clips on the same timeline.
+            # Both xfade filters check the nominal rate. Set it after seeking and
+            # assigning one frame per timeline tick to keep the exact cut points.
+            string(REPLACE [[chain += QString(",settb=1/%1,setpts=N").arg(fps);]]
+                [[chain += QString(",settb=1/%1,setpts=N,fps=%1").arg(fps);]] text "${text}")
+            if(NOT text MATCHES "setpts=N,fps=%1")
+                message(FATAL_ERROR "Could not configure timeline transition input rates")
+            endif()
+        elseif(path STREQUAL "tests/timeline-test.cpp")
+            string(REPLACE [[if (!args.contains((gpu ? "xfade_vulkan=transition="]]
+                [[if (args.count("settb=1/30,setpts=N,fps=30") != 2)
+                return false;
+            if (!args.contains((gpu ? "xfade_vulkan=transition="]] text "${text}")
         elseif(path STREQUAL "timeline-workspace.hpp")
             string(REPLACE "#include <QMainWindow>" "#include \"timeline-panel-widths.hpp\"" text "${text}")
             string(REPLACE "bool first_show = true;" "TimelinePanelWidths panelWidths{this, panels, settings};\n        bool first_show = true;" text "${text}")
