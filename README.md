@@ -150,7 +150,7 @@ on the selected backend and build options. The portable shader paths do not
 require NVIDIA hardware. CUDA filters, CUDA/Vulkan interop, and Deep Dream are
 optional features for supported NVIDIA configurations.
 
-The shared interface and Vulkan engine are at **2.142.0** and
+The shared interface and Vulkan engine are at **3.0.0** and
 ACMX2 is at **2.101.1**. MXVK GPU Vision's six-stage HDR port and all ten planned Effect
 Pack implementation increments are complete. Effect Packs include pack-local
 shader builds, live activation, saved controls, audio/MIDI mappings, optional

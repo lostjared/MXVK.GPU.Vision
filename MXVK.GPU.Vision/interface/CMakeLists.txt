@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(MXVK.GPU.Vision LANGUAGES CXX C)
+project(MXVK.GPU.Vision VERSION 3.0.0 LANGUAGES CXX C)
 include(CTest)
 option(BUILD_MIDI_MAP "Build the Qt6 MIDI mapping companion" OFF)
 

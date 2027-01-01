@@ -1673,7 +1673,7 @@ namespace acmxvk {
     }
 
     void printHelp(std::ostream &output) {
-        output << "MXVK GPU Vision v" << ACMXVK_VERSION_INFO << " - Real-time GPU-accelerated visual processing with Vulkan\n\n"
+        output << "MXVK GPU Vision v" << ACMXVK_VERSION_INFO << " - Real-time GPU-accelerated visual processing with Vulkan\n" MXVK_VISION_COPYRIGHT "\n\n"
                << "Usage:\n"
                << "  mxvk-vision -i video.mp4 -s shader-directory [options]\n"
                << "  mxvk-vision -g image.png -f shader.spv [options]\n"

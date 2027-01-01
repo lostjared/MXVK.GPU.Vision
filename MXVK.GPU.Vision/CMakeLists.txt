@@ -8,7 +8,7 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin"
     set(CMAKE_OSX_ARCHITECTURES arm64 CACHE STRING "macOS target architectures")
 endif()
 
-project(MXVK.GPU.Vision VERSION 2.142.0
+project(MXVK.GPU.Vision VERSION 3.0.0
     DESCRIPTION "MXVK GPU Vision real-time Vulkan image and video processing"
     HOMEPAGE_URL "https://github.com/lostjared/MXVK.GPU.Vision"
     LANGUAGES CXX)

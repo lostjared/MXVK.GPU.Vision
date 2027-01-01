@@ -1,6 +1,6 @@
 # MXVK GPU Vision
 
-**Version 2.142.0** · [Project home](https://github.com/lostjared/MXVK.GPU.Vision)
+**Version 3.0.0** · [Project home](https://github.com/lostjared/MXVK.GPU.Vision)
 
 MXVK GPU Vision is an open-source, real-time, GPU-accelerated visual processing
 application powered by Vulkan and the [MXVK engine](https://github.com/lostjared/MXVK).

@@ -32,6 +32,7 @@ foreach(ext rc ico)
     configure_file("${icon}" "${out}/win-icon.${ext}" COPYONLY)
     configure_file("${icon}" "${out}/midi-map/win-icon.${ext}" COPYONLY)
 endforeach()
+configure_file("${CMAKE_CURRENT_LIST_DIR}/../version_info.hpp" "${out}/vision_version.hpp" COPYONLY)
 configure_file("${CMAKE_CURRENT_LIST_DIR}/vision.hpp" "${out}/vision.hpp" COPYONLY)
 
 # Track edits to the original sources and resource files on the next build.
@@ -87,6 +88,9 @@ foreach(path IN LISTS inputs)
 #endif]] [[visionExecutable("mxvk-vision") : QStringLiteral("acmx2");
 #endif]] text "${text}")
         elseif(path STREQUAL "version_info.hpp")
+            string(REGEX REPLACE [[#define VERSION_INFO "[^"]+"]]
+                [[#include "vision_version.hpp"
+#define VERSION_INFO "v" ACMXVK_VERSION_INFO]] text "${text}")
             string(REPLACE "ACMX2" "MXVK GPU Vision" text "${text}")
         elseif(path STREQUAL "main_window.cpp")
             # Change suggested filenames only. The JSON format remains acmx-project.
@@ -95,6 +99,8 @@ foreach(path IN LISTS inputs)
             string(REPLACE "acmx-project-export" "mxvk-vision-project-export" text "${text}")
             string(REPLACE "ACMX2 - Interface" "MXVK GPU Vision" text "${text}")
             string(REPLACE "About ACMX2" "About MXVK GPU Vision" text "${text}")
+            string(REGEX REPLACE [[\(C\) [0-9]+ %2 Software]]
+                [[(C) " MXVK_VISION_COPYRIGHT_YEAR " %2 Software]] text "${text}")
             string(REPLACE "ACMX2 interface..." "MXVK GPU Vision..." text "${text}")
             string(REPLACE [[%1</b><br>]] [[%1</b><br>Real-time GPU-accelerated image and video processing with Vulkan.<br><a href=\"https://github.com/lostjared/MXVK.GPU.Vision\">Project on GitHub</a><br>]] text "${text}")
             string(REPLACE [["interface/backend", "acmx2"]] [["interface/backend", "acmxvk"]] text "${text}")

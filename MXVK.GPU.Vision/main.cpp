@@ -90,7 +90,7 @@ int main(int argc, char **argv) {
         acmxvk::Options options = acmxvk::parseOptions(argc, argv);
         if (options.show_help) {
             if (argc == 2 && (std::string_view(argv[1]) == "--version" || std::string_view(argv[1]) == "-v")) {
-                std::cout << "MXVK GPU Vision v" << ACMXVK_VERSION_INFO << " (mxvk-vision)\n";
+                std::cout << "MXVK GPU Vision v" << ACMXVK_VERSION_INFO << " (mxvk-vision)\n" MXVK_VISION_COPYRIGHT "\n";
             } else {
                 acmxvk::printHelp(std::cout);
             }
