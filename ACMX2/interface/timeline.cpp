@@ -943,10 +943,39 @@ namespace acmxvk::timeline {
         return check_effect_assets(clip, project, tools);
     }
 
-    QString render(const Project &edit, const Tools &tools, const QString &destination, const std::atomic_bool &cancel, const Progress &progress, const ToolLog &log) {
-        Project project = edit;
-        if (project.clips.isEmpty())
+    static Project frame_job(const Project &edit, int frame) {
+        // Warm up temporal effects without rendering a potentially hours-long clip.
+        // Include the outgoing clip when the playhead is inside a transition.
+        const int index = edit.at(frame);
+        int start = edit.start(index);
+        bool temporal = edit.clips[index].processed() || edit.processing.mitigation;
+        if (index > 0 && frame - start < edit.clips[index - 1].transition.frames) {
+            start = edit.start(index - 1);
+            temporal |= edit.clips[index - 1].processed();
+        }
+        const int absolute = edit.timeline_offset + frame;
+        for (const auto &layer : edit.adjustments) {
+            if (layer.active() && layer.overlaps(absolute, absolute + 1)) {
+                start = std::min(start, layer.effects.in - edit.timeline_offset);
+                temporal = true;
+            }
+        }
+        const int first = temporal ? std::max({0, start, frame - edit.fps}) : frame;
+        Project job = edit.range(first, frame - first + 1);
+        job.output = Output{};
+        job.output.audio = "none";
+        if (!job.reactivity.lane())
+            job.audio_clips.clear();
+        return job;
+    }
+
+    QString render(const Project &edit, const Tools &tools, const QString &destination, const std::atomic_bool &cancel, const Progress &progress,
+                   const ToolLog &log, std::optional<int> png_frame) {
+        if (edit.clips.isEmpty())
             return "Add at least one clip to the timeline.";
+        if (png_frame && edit.at(*png_frame) < 0)
+            return "Choose a frame inside the timeline.";
+        Project project = png_frame ? frame_job(edit, *png_frame) : edit;
         const Output &settings = project.output;
         const Processing &fx = project.processing;
         const Reactivity &reaction = project.reactivity;
@@ -962,7 +991,8 @@ namespace acmxvk::timeline {
             if (!issue.isEmpty())
                 return issue;
         }
-        if (QFileInfo(destination).suffix().toLower() != settings.container)
+        const QString extension = png_frame ? QString("png") : settings.container;
+        if (QFileInfo(destination).suffix().toLower() != extension)
             return "The file extension must match the selected output container.";
         if (QFileInfo::exists(destination))
             return "Choose a new output filename. The destination already exists.";
@@ -1143,14 +1173,16 @@ namespace acmxvk::timeline {
         const QStringList ffmpeg_options{"-nostdin", "-hide_banner", "-v", log ? "info" : "error", "-xerror"};
         QByteArray videos, audio, analysis;
         // Check encoder availability, driver support and the muxer before processing a long edit.
-        QStringList trial = ffmpeg_options;
-        trial << "-f" << "lavfi" << "-i" << QString("color=s=%1x%2:r=%3").arg(project.size.width()).arg(project.size.height()).arg(fps);
-        if (any_audio)
-            trial << "-f" << "lavfi" << "-i" << "anullsrc=r=48000:cl=stereo";
-        trial << "-t" << seconds(2, project.fps) << settings.arguments(any_audio) << "test." + settings.container;
-        const QString test_error = run(tools.ffmpeg, trial, "Checking " + settings.encoder + " export settings");
-        if (!test_error.isEmpty())
-            return test_error;
+        if (!png_frame) {
+            QStringList trial = ffmpeg_options;
+            trial << "-f" << "lavfi" << "-i" << QString("color=s=%1x%2:r=%3").arg(project.size.width()).arg(project.size.height()).arg(fps);
+            if (any_audio)
+                trial << "-f" << "lavfi" << "-i" << "anullsrc=r=48000:cl=stereo";
+            trial << "-t" << seconds(2, project.fps) << settings.arguments(any_audio) << "test." + settings.container;
+            const QString test_error = run(tools.ffmpeg, trial, "Checking " + settings.encoder + " export settings");
+            if (!test_error.isEmpty())
+                return test_error;
+        }
         // FFmpeg's reverse buffers every decoded frame. For long cuts reverse
         // bounded source windows into lossless scratch media, then run the
         // speed filter, shader chain and transitions once across the joins.
@@ -1594,7 +1626,7 @@ namespace acmxvk::timeline {
             use_composite(path);
         }
         QStringList encode = ffmpeg_options;
-        const QString result = "result." + settings.container;
+        const QString result = "result." + extension;
         encode << "-progress" << "frames.txt" << video_input;
         if (any_audio)
             encode << "-f" << "concat" << "-i" << "audio.txt";
@@ -1604,8 +1636,14 @@ namespace acmxvk::timeline {
         QString video_filter = "setpts=N/(" + fps + "*TB)";
         if (fx.flip)
             video_filter += settings.warning ? ",vflip=enable='gte(t,4)'" : ",vflip";
-        encode << "-vf" << video_filter << "-r" << fps << settings.arguments(any_audio) << result;
-        const QString error = run(tools.ffmpeg, encode, "Encoding " + settings.encoder + " / " + settings.container.toUpper(), output_frames);
+        if (png_frame) {
+            video_filter += QString(",trim=start_frame=%1,setpts=PTS-STARTPTS").arg(output_frames - 1);
+            encode << "-vf" << video_filter << "-frames:v" << "1" << "-c:v" << "png" << "-update" << "1" << result;
+        } else {
+            encode << "-vf" << video_filter << "-r" << fps << settings.arguments(any_audio) << result;
+        }
+        const QString stage = png_frame ? QString("Saving PNG frame") : "Encoding " + settings.encoder + " / " + settings.container.toUpper();
+        const QString error = run(tools.ffmpeg, encode, stage, output_frames);
         if (!error.isEmpty() || cancel)
             return cancel ? QString("Cancelled") : error;
         // Matroska and WebM need not store nb_frames. Use FFmpeg's final encoded count.
@@ -1618,12 +1656,12 @@ namespace acmxvk::timeline {
             if (line.startsWith("frame="))
                 frames = line.mid(6).trimmed().toInt();
         }
-        if (frames != project.frames() + warning_frames)
+        if (frames != (png_frame ? 1 : output_frames))
             return "The encoder did not produce the expected number of video frames.";
         if (cancel)
             return "Cancelled";
         if (!QFile::rename(work.filePath(result), destination))
-            return "Cannot publish the completed video. Check the destination path.";
+            return "Cannot publish the completed export. Check the destination path.";
         if (progress)
             progress(100000, 100000, "Render complete");
         return {};

@@ -1162,7 +1162,8 @@ namespace acmxvk::timeline {
             enum class PreviewMode { Automatic, FromPlayhead, Cached };
             void request_preview(PreviewMode mode);
             void play_cached();
-            void export_project(bool region = false, bool enqueue = false);
+            enum class ExportMode { Timeline, Region, Frame };
+            void export_project(ExportMode mode, bool enqueue = false);
             void begin_export(RenderRequest request);
             void start_job(RenderRequest request, bool preview);
             void preview_finished(const QString &error);
@@ -1267,9 +1268,11 @@ namespace acmxvk::timeline {
                 refresh();
                 status->setText("Timeline properties updated. Save to keep them with this project.");
             });
-            button(top, "Render region...", "render-region", [this] { export_project(true); }, QKeySequence("Ctrl+Shift+R"), "Export")
+            button(top, "Export frame...", "save-as", [this] { export_project(ExportMode::Frame); }, QKeySequence("Ctrl+Shift+E"), "Export")
+                ->setToolTip("Save the playhead frame with effects as a PNG at project resolution (Ctrl+Shift+E).");
+            button(top, "Render region...", "render-region", [this] { export_project(ExportMode::Region); }, QKeySequence("Ctrl+Shift+R"), "Export")
                 ->setToolTip("Export the selection, a named region or an exact frame range (Ctrl+Shift+R).");
-            export_video = button(top, "Render...", "render", [this] { export_project(); });
+            export_video = button(top, "Render...", "render", [this] { export_project(ExportMode::Timeline); });
             keys->bind("Export", "Render timeline", {"Ctrl+Return", "Ctrl+Enter"}, [this] { export_video->click(); });
             export_video->setStyleSheet("background:#9b352f; border:1px solid #f27866; font-weight:bold;");
             auto *sources = new QWidget;
@@ -1992,7 +1995,7 @@ namespace acmxvk::timeline {
                 const int count = queue.waiting() + int(queue.running());
                 queue_button->setText(count ? QString("Render queue (%1)...").arg(count) : "Render queue...");
             };
-            queue_window->add_job = [this](bool region) { export_project(region, true); };
+            queue_window->add_job = [this](bool region) { export_project(region ? ExportMode::Region : ExportMode::Timeline, true); };
             queue_window->start_queue = [this] {
                 if (!exporting && queue.start())
                     begin_export(queue.entries().at(queue.current()).request);
@@ -2872,7 +2875,7 @@ namespace acmxvk::timeline {
                 play_cached();
         }
 
-        void Editor::export_project(bool region, bool enqueue) {
+        void Editor::export_project(ExportMode mode, bool enqueue) {
             if (exporting || project.clips.isEmpty()) {
                 status->setText("Add a video or image before rendering.");
                 return;
@@ -2886,8 +2889,16 @@ namespace acmxvk::timeline {
             }
             const auto &out = project.output;
             RenderRequest request{project, tools, {}, {}, filename.isEmpty() ? QString("Untitled") : basename(filename)};
+            const bool frame = mode == ExportMode::Frame;
+            const bool region = mode == ExportMode::Region;
+            const QString extension = frame ? QString("png") : out.container;
             QString suggested;
-            if (region) {
+            if (frame) {
+                request.png_frame = state.frame;
+                suggested = QString("%1-frame-%2.png").arg(QFileInfo(request.title).completeBaseName()).arg(state.frame, 6, 10, QChar('0'));
+                if (!filename.isEmpty())
+                    suggested = QFileInfo(filename).dir().filePath(suggested);
+            } else if (region) {
                 TimelineMark range{{}, tracks->range_first, tracks->range_end};
                 if (!choose_render_region(owner, project, state.frame, range))
                     return;
@@ -2897,13 +2908,14 @@ namespace acmxvk::timeline {
                                  + QString(" (Out excluded)  /  %1 frame%2").arg(count).arg(count == 1 ? "" : "s");
                 suggested = QString("region-%1-%2.%3").arg(range.first).arg(range.end).arg(out.container);
             }
-            const QString title = region ? "Render region to a new " : "Render timeline to a new ";
+            const QString title = frame ? "Export frame as PNG" : (region ? "Render region to a new " : "Render timeline to a new ") + extension.toUpper();
+            const QString filter = frame ? "PNG image (*.png)" : out.encoder + " video (*." + extension + ")";
             auto &destination = request.destination;
-            destination = QFileDialog::getSaveFileName(owner, title + out.container.toUpper(), suggested, out.encoder + " video (*." + out.container + ")", nullptr, QFileDialog::DontConfirmOverwrite);
+            destination = QFileDialog::getSaveFileName(owner, title, suggested, filter, nullptr, QFileDialog::DontConfirmOverwrite);
             if (destination.isEmpty())
                 return;
-            if (!destination.endsWith("." + out.container, Qt::CaseInsensitive))
-                destination += "." + out.container;
+            if (!destination.endsWith("." + extension, Qt::CaseInsensitive))
+                destination += "." + extension;
             const auto issue = enqueue ? queue.add(request) : queue.check_destination(destination);
             if (!issue.isEmpty()) {
                 QMessageBox::warning(owner, "Render destination", issue);
@@ -2955,7 +2967,7 @@ namespace acmxvk::timeline {
             cancel->setEnabled(true);
             cancel->show();
             auto *watch = new QFutureWatcher<QString>(this);
-            connect(watch, &QFutureWatcher<QString>::finished, this, [this, preview, destination, region, watch] {
+            connect(watch, &QFutureWatcher<QString>::finished, this, [this, preview, destination, region, frame = request.png_frame, watch] {
                 progress->hide();
                 cancel->hide();
                 const QString result = watch->result();
@@ -3005,7 +3017,8 @@ namespace acmxvk::timeline {
                     console->append("Rendered  /  " + destination);
                     status->setText("Rendered  /  " + destination);
                     status->setToolTip(destination);
-                    QMessageBox done(QMessageBox::Information, "Render complete", "Your video has been saved.", QMessageBox::Ok, console->isVisible() ? console->window() : this);
+                    QMessageBox done(QMessageBox::Information, "Render complete", frame ? QString("Frame %1 saved as PNG.").arg(*frame) : "Your video has been saved.",
+                                     QMessageBox::Ok, console->isVisible() ? console->window() : this);
                     done.setTextFormat(Qt::PlainText);
                     done.setInformativeText((region.isEmpty() ? QString() : region + "\n") + QDir::toNativeSeparators(destination));
                     auto *folder = done.addButton("Open folder", QMessageBox::ActionRole);
@@ -3031,7 +3044,8 @@ namespace acmxvk::timeline {
                         },
                         Qt::QueuedConnection);
                 };
-                return acmxvk::timeline::render(request.job, request.tools, request.destination, cancelled, report, [this](const QString &text) { QMetaObject::invokeMethod(this, [this, text] { console->append(text); }, Qt::QueuedConnection); });
+                const auto log = [this](const QString &text) { QMetaObject::invokeMethod(this, [this, text] { console->append(text); }, Qt::QueuedConnection); };
+                return acmxvk::timeline::render(request.job, request.tools, request.destination, cancelled, report, log, request.png_frame);
             });
             watch->setFuture(worker);
         }

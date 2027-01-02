@@ -9,6 +9,7 @@
 #include <array>
 #include <atomic>
 #include <functional>
+#include <optional>
 
 class QDir;
 
@@ -371,6 +372,7 @@ namespace acmxvk::timeline {
     using Progress = std::function<void(int, int, const QString &)>;
     using ToolLog = std::function<void(const QString &)>;
     QString tool_command(const QString &program, const QStringList &arguments);
-    // Blocking worker. The destination is published only after the final mux succeeds.
-    QString render(const Project &project, const Tools &tools, const QString &destination, const std::atomic_bool &cancel, const Progress &progress, const ToolLog &log = {});
+    // Blocking worker. A PNG frame is relative to the supplied project, starting at zero.
+    QString render(const Project &project, const Tools &tools, const QString &destination, const std::atomic_bool &cancel, const Progress &progress,
+                   const ToolLog &log = {}, std::optional<int> png_frame = {});
 } // namespace acmxvk::timeline

@@ -150,7 +150,8 @@ when you close the editor. Timeline editing is exclusive to MXVK GPU Vision.
    It stores paths relative to the project when possible. Keep the referenced
    videos, compiled libraries, and model files available when reopening it.
 7. **Render MP4** (or the chosen container) exports the full timeline.
-   Use [**Render region**](#render-a-region) to export a shorter section.
+   Use [**Export frame**](#export-a-png-frame) for a still or
+   [**Render region**](#render-a-region) for a shorter video.
    Choose a new filename. The editor tests the export settings with a short encode,
    then runs MXVK GPU Vision headlessly for each processed section. Cancel removes
    the intermediate files.
@@ -460,6 +461,18 @@ Choose **100%** and clear **Reverse playback** to restore normal playback.
 - **Play** and scrubbing follow the V1 timing. Use **Preview effects** to
   see the full composite. Long reverse renders use temporary lossless
   files beside the output, so allow extra free space.
+
+### Export a PNG frame
+
+Move the playhead to the frame you want. Click **Export frame...** or press
+**Ctrl+Shift+E** and choose a new PNG filename. The suggested name includes
+the zero-based frame number. Existing files are protected.
+
+The PNG uses the project resolution and includes effects, shader morphs,
+transitions, layers and the output flip, even when the monitor shows the
+source. The video warning intro is omitted. The renderer processes up to
+one second of preceding frames for temporal effects. Longer trails and
+feedback can differ from a full video render.
 
 ### Render a region
 

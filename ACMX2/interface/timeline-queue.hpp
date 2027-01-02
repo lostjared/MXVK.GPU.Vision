@@ -9,6 +9,7 @@ namespace acmxvk::timeline {
         QString destination;
         QString region;
         QString title;
+        std::optional<int> png_frame;
     };
 
     enum class RenderState { Waiting, Running, Complete, Failed, Cancelled };

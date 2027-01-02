@@ -15,6 +15,7 @@
 #include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <iostream>
 
@@ -1154,6 +1155,50 @@ static bool test_playback_speed() {
     return true;
 }
 
+static bool test_frame_export() {
+    QTemporaryDir temp;
+    QFile source(temp.filePath("levels.y4m"));
+    if (!source.open(QIODevice::WriteOnly))
+        return false;
+    source.write("YUV4MPEG2 W16 H16 F30:1 Ip A1:1 C420jpeg\n");
+    for (int level : {16, 126, 235}) {
+        source.write("FRAME\n");
+        source.write(QByteArray(128, char(level)) + QByteArray(128, char(16)) + QByteArray(128, char(128)));
+    }
+    source.close();
+    Project p;
+    p.media = {{source.fileName(), 0.1, false, {16, 16}}};
+    p.clips = {{0, 0, 3}};
+    p.size = QSize(32, 32);
+    p.processing.flip = true;
+    p.output.warning = true;
+    const auto before = p.json(temp.path());
+    const Tools tools{{}, {}, QStandardPaths::findExecutable("ffmpeg")};
+    const auto save = [&](int frame, const QString &name, bool cancel = false) {
+        return render(p, tools, temp.filePath(name), cancel, {}, {}, frame);
+    };
+    if (save(-1, "bad.png").isEmpty() || save(3, "bad.png").isEmpty() || save(0, "bad.mp4").isEmpty() ||
+        save(1, "cancel.png", true) != "Cancelled" || QFileInfo::exists(temp.filePath("cancel.png")))
+        return false;
+    // The unit suite also runs on machines without the FFmpeg executable.
+    if (!tools.ffmpeg.isEmpty()) {
+        for (int frame : {0, 1, 2}) {
+            const auto name = QString("still %1.PNG").arg(frame);
+            const auto error = save(frame, name);
+            if (!error.isEmpty()) {
+                std::cerr << error.toStdString();
+                return false;
+            }
+            if (save(0, name).isEmpty())
+                return false;
+            const QImage image(temp.filePath(name), "PNG");
+            if (image.size() != p.size || qRed(image.pixel(16, 4)) > 5 || qAbs(qRed(image.pixel(16, 28)) - frame * 127) > 5)
+                return false;
+        }
+    }
+    return p.json(temp.path()) == before;
+}
+
 static bool test_region_export() {
     Project p;
     p.media.append(Media{"take.mkv", 10, true, QSize(3840, 2160)});
@@ -1621,6 +1666,8 @@ static bool test_shader_libraries() {
 int main(int argc, char **argv) {
     qputenv("QT_QPA_PLATFORM", "offscreen");
     QApplication app(argc, argv);
+    if (!test_frame_export())
+        return 60;
     if (!test_shader_libraries())
         return 59;
     if (!test_render_queue())
