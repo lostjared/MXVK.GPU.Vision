@@ -30,6 +30,7 @@ namespace acmxvk::timeline {
         QMap<QString, Curve> curves;
         int count() const;
         QJsonObject json() const;
+        QJsonObject render_curves(const QString &prefix, bool shaders) const;
         bool read(const QJsonObject &data, int frames);
         Keyframes slice(int first, int frames) const;
         Keyframes retime(double factor, int frames) const;
@@ -242,10 +243,24 @@ namespace acmxvk::timeline {
         }
     };
 
+    // Bare filenames still refer to the original project library. Additional
+    // libraries use a stable @label/ prefix, independent of tree order.
+    QString shader_prefix(const QString &name);
+    QString library_label(const QString &path);
+    struct ShaderRun {
+        QString prefix;
+        QStringList files;
+    };
+    QVector<ShaderRun> shader_runs(const QStringList &passes);
+
     struct Project {
         QVector<Media> media;
         QVector<Clip> clips;
         QString library;
+        QMap<QString, QString> extra_libraries;
+        QMap<QString, QString> shader_libraries() const;
+        QString library_path(const QString &prefix) const { return prefix.isEmpty() ? library : extra_libraries.value(prefix); }
+        QString add_library(const QString &directory);
         int fps = 30;
         QSize size{1280, 720};
         Output output;
@@ -341,6 +356,7 @@ namespace acmxvk::timeline {
         bool apply(Project &project, int index, bool replace_keys, bool apply_processing) const;
     };
     QString check_effect_assets(const Clip &clip, const QString &library, const Tools &tools);
+    QString check_effect_assets(const Clip &clip, const Project &project, const Tools &tools);
 
     QString timecode(int frame, int fps);
     QString read_media(const QString &path, Media &result);

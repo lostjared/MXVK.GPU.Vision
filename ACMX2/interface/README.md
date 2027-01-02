@@ -45,10 +45,17 @@ Interface version 2.142.0 includes the current ACMXVK integration increments:
 - **List > Shader Library Builder** now follows the active backend. In ACMXVK
   mode it accepts `.frag` and `.comp` sources, rejects compiled runtime
   libraries, exports compute sources beneath `compute/`, and invokes the same
-  native manifest generator used by New Shader Library. Existing uniform
-  ranges and values are retained when replacing an ACMXVK source library.
-  ACMX2 mode continues to assemble `.glsl`/`.comp` libraries with its original
-  layout.
+  native manifest generator used by New Shader Library. ACMX2 mode continues
+  to assemble `.glsl`/`.comp` libraries with its original layout.
+- **Add Folder** imports uniform sliders from `library.json`. With **Include
+  subfolders** enabled, each shader uses the nearest manifest inside the
+  selected folder. **Open Library** replaces both the shader list and sliders.
+  When slider definitions differ, the builder lists any settings that would
+  be lost. Choose **Yes** to merge compatible sliders or **Cancel** to leave
+  the list unchanged. Earlier folders take priority, regardless of shader sort
+  order. ACMXVK keeps fixed slots, while ACMX2 can give new names free slots.
+  Removing a folder's last shader removes its settings from the merge.
+  Imported settings take priority over existing values in the export folder.
 - **Run Selected**, **Run All**, and **Copy Command** launch or generate a
   command for the active backend. ACMXVK runs use `--shaders` and
   `--shader-file`, preserving fragment/compute type and custom-uniform metadata

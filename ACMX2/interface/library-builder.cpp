@@ -2,7 +2,7 @@
 
 #include "acmxvk-source-manifest.hpp"
 #include "custom_style.hpp"
-#include "shader-manifest.hpp"
+#include "../shader_selection_shm.hpp"
 
 #include <QCheckBox>
 #include <QDialogButtonBox>
@@ -12,9 +12,11 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFutureWatcher>
+#include <QHash>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QListWidget>
+#include <QMap>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSaveFile>
@@ -22,6 +24,7 @@
 #include <QTemporaryDir>
 #include <QVBoxLayout>
 #include <QtConcurrent>
+#include <algorithm>
 
 namespace {
     constexpr int SOURCE_PATH_ROLE = Qt::UserRole;
@@ -98,7 +101,7 @@ namespace {
         return true;
     }
 
-    ExportResult export_shader_library(const QString &directory, bool replacingLibrary, const QStringList &sourcePaths, acmx2::Backend backend) {
+    ExportResult export_shader_library(const QString &directory, bool replacingLibrary, const QStringList &sourcePaths, acmx2::Backend backend, const acmx2::CustomUniformMerge &imported) {
         ExportResult result;
         QStringList usedFragmentNames;
         QStringList usedComputeNames;
@@ -171,11 +174,11 @@ namespace {
 
         if (backend == acmx2::Backend::Acmxvk) {
             acmx2::AcmxvkSourceManifestResult manifestResult;
-            if (!acmx2::create_acmxvk_source_manifest(stagingDirectory.path(), QDir(directory).filePath(QStringLiteral("library.json")), manifestResult, result.error)) {
+            if (!acmx2::create_acmxvk_source_manifest(stagingDirectory.path(), QDir(directory).filePath(QStringLiteral("library.json")), manifestResult, result.error, imported)) {
                 return result;
             }
         } else {
-            if (!acmx2::create_shader_manifest(directory, acmx2::ShaderManifestFormat::Json, result.exportedNames, result.error)) {
+            if (!acmx2::create_shader_manifest(directory, acmx2::ShaderManifestFormat::Json, result.exportedNames, result.error, imported.uniforms)) {
                 return result;
             }
         }
@@ -204,6 +207,7 @@ LibraryBuilderDialog::LibraryBuilderDialog(acmx2::Backend selectedBackend, QWidg
     auto *addRow = new QHBoxLayout();
     auto *addFilesButton = new QPushButton(tr("Add Files..."), this);
     auto *addFolderButton = new QPushButton(tr("Add Folder..."), this);
+    addFolderButton->setToolTip(tr("Add shaders and import uniform sliders from library.json."));
     auto *openButton = new QPushButton(tr("Open Library..."), this);
     recursiveCheck = new QCheckBox(tr("Include subfolders"), this);
     recursiveCheck->setChecked(true);
@@ -279,6 +283,10 @@ void LibraryBuilderDialog::addFolder() {
         return;
 
     settings.setValue(sourceKey, directory);
+    addDirectory(directory);
+}
+
+void LibraryBuilderDialog::addDirectory(const QString &directory) {
     const auto flags = recursiveCheck->isChecked() ? QDirIterator::Subdirectories : QDirIterator::NoIteratorFlags;
     const QStringList nameFilters = backend == acmx2::Backend::Acmxvk ? QStringList{QStringLiteral("*.frag"), QStringLiteral("*.comp")} : QStringList{QStringLiteral("*.glsl"), QStringLiteral("*.comp")};
     QDirIterator iterator(directory, nameFilters, QDir::Files, flags);
@@ -287,12 +295,98 @@ void LibraryBuilderDialog::addFolder() {
         files.append(iterator.next());
     files.sort(Qt::CaseInsensitive);
 
+    if (!importUniforms(directory, files, false))
+        return;
     const int added = addShaderFiles(files);
     if (files.isEmpty()) {
         QMessageBox::information(this, tr("No Shaders Found"), (backend == acmx2::Backend::Acmxvk ? tr("No .frag or .comp files were found in %1.") : tr("No .glsl or .comp files were found in %1.")).arg(QDir::toNativeSeparators(directory)));
     } else if (added == 0) {
         QMessageBox::information(this, tr("No Shaders Added"), tr("All shaders in that folder are already in the list."));
     }
+}
+
+acmx2::CustomUniformMerge LibraryBuilderDialog::mergedUniforms() const {
+    acmx2::CustomUniformMerge merged;
+    for (const auto &pack : uniformPacks)
+        merged.add(pack.uniforms, backend);
+    return merged;
+}
+
+bool LibraryBuilderDialog::importUniforms(const QString &directory, const QStringList &files, bool replace) {
+    // A recursive folder can contain several packs. Associate each shader with
+    // its closest library.json, including compute/ beneath a pack root.
+    const QDir root(directory);
+    QMap<QString, QSet<QString>> sources;
+    QHash<QString, QString> directoryPacks;
+    for (const QString &file : files) {
+        const QFileInfo info(file);
+        if (!is_shader_file(info, backend))
+            continue;
+        const QString parent = replace ? root.absolutePath() : info.absolutePath();
+        if (!directoryPacks.contains(parent)) {
+            QDir dir(parent);
+            QString manifestDir;
+            do {
+                if (QFileInfo(dir.filePath("library.json")).isFile()) {
+                    manifestDir = dir.absolutePath();
+                    break;
+                }
+            } while (dir != root && dir.cdUp());
+            directoryPacks.insert(parent, manifestDir);
+        }
+        const QString pack = directoryPacks.value(parent);
+        if (!pack.isEmpty())
+            sources[pack].insert(normalized_path(file));
+    }
+
+    // Stage all changes so Cancel leaves the shader list and sliders intact.
+    auto packs = replace ? QList<UniformPack>{} : uniformPacks;
+    auto merged = replace ? acmx2::CustomUniformMerge{} : mergedUniforms();
+    for (auto it = sources.cbegin(); it != sources.cend(); ++it) {
+        const QString path = it.key();
+        auto existing = std::find_if(packs.begin(), packs.end(), [&](const auto &pack) { return pack.directory == path; });
+        if (existing != packs.end()) {
+            existing->sources.unite(it.value());
+            continue;
+        }
+
+        QList<acmx2::CustomUniformDefinition> uniforms;
+        QString error;
+        const auto packBackend = acmx2::shader_manifest_backend(path, error);
+        if (packBackend && *packBackend != backend)
+            error = tr("This library targets %1.").arg(acmx2::backend_name(*packBackend));
+        if (error.isEmpty())
+            acmx2::load_custom_uniforms(path, uniforms, error);
+        if (uniforms.size() > static_cast<int>(acmx2::ipc::kShaderSelectionMaxCustomUniforms))
+            error = tr("The library exceeds the limit of %1 uniform sliders.").arg(acmx2::ipc::kShaderSelectionMaxCustomUniforms);
+        if (!error.isEmpty()) {
+            if (QMessageBox::warning(this, tr("Could Not Import Uniform Sliders"),
+                                     tr("%1\n%2\n\nContinue without this folder's sliders?").arg(QDir::toNativeSeparators(path), error),
+                                     QMessageBox::Ok | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Ok)
+                return false;
+            continue;
+        }
+        if (uniforms.isEmpty())
+            continue;
+
+        const int previousConflicts = static_cast<int>(merged.conflicts.size());
+        if (merged.add(uniforms, backend)) {
+            QStringList lost;
+            for (int i = previousConflicts; i < merged.conflicts.size(); ++i)
+                lost.append(merged.conflicts.at(i).name);
+            QString message = tr("The uniform sliders in %1 differ from those already added.\n\n"
+                                 "Merge compatible sliders and keep the first folder's settings for conflicts?")
+                                  .arg(QDir::toNativeSeparators(QDir(path).filePath("library.json")));
+            if (!lost.isEmpty())
+                message += tr("\n\nThe exported library will lose this folder's settings for %1.").arg(lost.join(", "));
+            if (QMessageBox::warning(this, tr("Different Uniform Sliders"), message,
+                                     QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Yes)
+                return false;
+        }
+        packs.append({path, it.value(), uniforms});
+    }
+    uniformPacks = packs;
+    return true;
 }
 
 void LibraryBuilderDialog::openLibrary() {
@@ -336,16 +430,20 @@ void LibraryBuilderDialog::openLibrary() {
         return;
     }
 
-    if (shaderList->count() > 0 && QMessageBox::question(this, tr("Replace Current List"), tr("Replace the current shader list with this library?")) != QMessageBox::Yes) {
+    if (shaderList->count() > 0 && QMessageBox::question(this, tr("Replace Current List"), tr("Replace the current shaders and uniform sliders with this library?")) != QMessageBox::Yes) {
         return;
     }
 
+    QStringList files;
+    for (const QString &name : shaderNames)
+        files.append(QDir(directory).filePath(name));
+    if (!importUniforms(directory, files, true))
+        return;
     shaderList->clear();
     QStringList missing;
-    for (const QString &shaderName : shaderNames) {
-        const QString path = QDir(directory).filePath(shaderName);
-        if (!addShader(path, false))
-            missing.append(shaderName);
+    for (const QString &file : files) {
+        if (!addShader(file, false))
+            missing.append(file);
     }
     settings.setValue(sourceKey, directory);
     updateControls();
@@ -401,8 +499,14 @@ QStringList LibraryBuilderDialog::selectedSourcePaths() const {
 
 void LibraryBuilderDialog::removeSelected() {
     const QStringList selectedPaths = selectedSourcePaths();
+    const QSet<QString> removed(selectedPaths.cbegin(), selectedPaths.cend());
+    for (int i = uniformPacks.size() - 1; i >= 0; --i) {
+        uniformPacks[i].sources.subtract(removed);
+        if (uniformPacks.at(i).sources.isEmpty())
+            uniformPacks.removeAt(i);
+    }
     for (int row = shaderList->count() - 1; row >= 0; --row) {
-        if (selectedPaths.contains(shaderList->item(row)->data(SOURCE_PATH_ROLE).toString())) {
+        if (removed.contains(shaderList->item(row)->data(SOURCE_PATH_ROLE).toString())) {
             delete shaderList->takeItem(row);
         }
     }
@@ -412,7 +516,8 @@ void LibraryBuilderDialog::removeSelected() {
 void LibraryBuilderDialog::clearShaders() {
     if (shaderList->count() == 0)
         return;
-    if (QMessageBox::question(this, tr("Clear Shader List"), tr("Remove all shaders from the builder?")) == QMessageBox::Yes) {
+    if (QMessageBox::question(this, tr("Clear Shader List"), tr("Remove all shaders and uniform sliders from the builder?")) == QMessageBox::Yes) {
+        uniformPacks.clear();
         shaderList->clear();
         updateControls();
     }
@@ -482,7 +587,9 @@ void LibraryBuilderDialog::exportLibrary() {
         QMessageBox::information(this, tr("Library Exported"), tr("Exported %1 shaders and library.json to:\n%2").arg(result.exportedNames.size()).arg(QDir::toNativeSeparators(directory)));
     });
     const acmx2::Backend exportBackend = backend;
-    watcher->setFuture(QtConcurrent::run([directory, replacingLibrary, sourcePaths, exportBackend]() { return export_shader_library(directory, replacingLibrary, sourcePaths, exportBackend); }));
+    watcher->setFuture(QtConcurrent::run([directory, replacingLibrary, sourcePaths, exportBackend, imported = mergedUniforms()]() {
+        return export_shader_library(directory, replacingLibrary, sourcePaths, exportBackend, imported);
+    }));
 }
 
 void LibraryBuilderDialog::updateControls() {
@@ -496,7 +603,8 @@ void LibraryBuilderDialog::updateControls() {
             ++fragmentCount;
     }
 
-    summaryLabel->setText(tr("%1 shaders — %2 fragment, %3 compute").arg(shaderList->count()).arg(fragmentCount).arg(computeCount));
+    summaryLabel->setText(tr("%1 shaders — %2 fragment, %3 compute — %4 imported uniform sliders")
+                              .arg(shaderList->count()).arg(fragmentCount).arg(computeCount).arg(mergedUniforms().uniforms.size()));
     const bool hasSelection = !shaderList->selectedItems().isEmpty();
     removeButton->setEnabled(hasSelection);
     exportButton->setEnabled(!exportInProgress && shaderList->count() > 0);

@@ -31,6 +31,6 @@ namespace acmxvk::timeline {
         bool apply(Project &project) const;
     };
 
-    QStringList available_random_shaders(const QString &library, const QStringList &manifest);
+    QStringList available_random_shaders(const Project &project, const QStringList &manifest);
     RandomPlan random_plan(const Project &project, const RandomOptions &options, QStringList pool);
 } // namespace acmxvk::timeline

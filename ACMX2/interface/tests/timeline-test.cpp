@@ -4,9 +4,10 @@
 #include "timeline-random.hpp"
 #include "timeline-recovery.hpp"
 #include "timeline-relink.hpp"
+#include "timeline-shader-tree.hpp"
 #include "timeline-waveform.hpp"
 #include "timeline.hpp"
-#include <QCoreApplication>
+#include <QApplication>
 #include <QDataStream>
 #include <QDir>
 #include <QFile>
@@ -720,9 +721,10 @@ static bool test_random_effects() {
         if (!shader.open(QIODevice::WriteOnly))
             return false;
     }
-    if (available_random_shaders(dir.path(), pool + QStringList{"missing.spv", "source.frag", "../pass.spv", dir.filePath(pool.first())}) != pool)
-        return false;
     Project p;
+    p.library = dir.path();
+    if (available_random_shaders(p, pool + QStringList{"missing.spv", "source.frag", "../pass.spv", dir.filePath(pool.first())}) != pool)
+        return false;
     p.media.append(Media{"a.mkv", 5, true});
     Clip a{0, 6, 26};
     a.shaders << "original.frag.spv";
@@ -1553,8 +1555,74 @@ static bool test_waveform() {
     return soundtrack(edit, clip, 15).path.isEmpty();
 }
 
+static bool test_shader_libraries() {
+    QTemporaryDir temp;
+    const auto write = [](const QString &path, const QByteArray &data) {
+        QFile file(path);
+        return file.open(QIODevice::WriteOnly) && file.write(data) == data.size();
+    };
+    const auto a = temp.filePath("first/Shaders/.acmxvk-build");
+    const auto b = temp.filePath("second/Shaders/.acmxvk-build");
+    if (!temp.isValid() || !QDir().mkpath(a) || !QDir().mkpath(b) ||
+        !write(a + "/library.json", R"({"shaders":["same.spv"],"custom_uniforms":{"gain":{"maximum":2}}})") ||
+        !write(b + "/library.json", R"({"shaders":["same.spv","Ripple.comp.spv"],"custom_uniforms":{"gain":{"maximum":5}}})") ||
+        !write(a + "/same.spv", "a") || !write(b + "/same.spv", "b") || !write(b + "/Ripple.comp.spv", "c"))
+        return false;
+    Project project;
+    project.add_library(a);
+    const QString prefix = project.add_library(b);
+    if (prefix != "@second/" || project.add_library(b) != prefix || project.shader_libraries().size() != 2)
+        return false;
+    ShaderTree tree;
+    QString error;
+    const auto passes = tree.load(project, error);
+    if (!error.isEmpty() || passes.size() != 3 || tree.topLevelItemCount() != 2 || tree.filter("same") != 2 ||
+        tree.selected_pass() != "same.spv" || available_random_shaders(project, passes) != passes)
+        return false;
+    tree.topLevelItem(1)->setExpanded(false);
+    if (tree.filter("riPP") != 1 || !tree.topLevelItem(0)->isHidden() || !tree.topLevelItem(1)->isExpanded() ||
+        tree.selected_pass() != prefix + "Ripple.comp.spv")
+        return false;
+    Clip clip{0, 0, 10};
+    clip.shaders << "same.spv" << tree.selected_pass() << prefix + "same.spv" << "same.spv";
+    const auto runs = shader_runs(clip.shaders);
+    if (runs.size() != 3 || runs[1].prefix != prefix || runs[1].files != QStringList{"Ripple.comp.spv", "same.spv"} ||
+        tree.filter("not-found") || !tree.selected_pass().isEmpty() || tree.filter("") != 3)
+        return false;
+    tree.setCurrentItem(tree.topLevelItem(0));
+    if (!tree.selected_pass().isEmpty())
+        return false;
+    clip.animation.curves["uniform.gain"] = {{0, 1}};
+    clip.animation.curves["uniform." + prefix + "gain"] = {{0, 4}};
+    if (!check_effect_assets(clip, project, {}).isEmpty() ||
+        clip.animation.render_curves(prefix, true)["uniform.gain"].toArray().first().toArray().last().toInt() != 4)
+        return false;
+    project.clips.append(clip);
+    const QString still = temp.filePath("still.png");
+    QImage image(32, 32, QImage::Format_RGB32);
+    image.fill(Qt::black);
+    if (!image.save(still))
+        return false;
+    project.media.append(Media{still, 0, false, image.size(), true});
+    project.clips[0].out = 1;
+    project.clips[0].timing.hold = 10;
+    const auto data = project.json(temp.path());
+    const QString path = temp.filePath("multi.acmxtimeline");
+    Project loaded;
+    if (data["version"].toInt() != 15 || !write(path, QJsonDocument(data).toJson()) ||
+        !load(path, loaded).isEmpty() || loaded.json(temp.path()) != data || MediaLinks(loaded).has_issues())
+        return false;
+    PreviewCache cache;
+    cache.begin(preview_job(loaded, 0), {});
+    return cache.active.matches(loaded, {}) && QFile::remove(b + "/same.spv") && !cache.active.matches(loaded, {}) &&
+           check_effect_assets(clip, loaded, {}).contains(prefix + "same.spv") && MediaLinks(loaded).has_issues();
+}
+
 int main(int argc, char **argv) {
-    QCoreApplication app(argc, argv);
+    qputenv("QT_QPA_PLATFORM", "offscreen");
+    QApplication app(argc, argv);
+    if (!test_shader_libraries())
+        return 59;
     if (!test_render_queue())
         return 58;
     if (!test_stills())

@@ -106,11 +106,12 @@ namespace acmxvk::timeline {
                     folder = QString("pass-%1").arg(++serial);
                     status->setText("Rendering  /  " + name);
                     Clip pass;
-                    pass.shaders << name;
+                    const auto prefix = shader_prefix(name);
+                    pass.shaders << name.mid(prefix.size());
                     pass.history = clip.history;
                     QStringList args{"--headless", "--no-drop", "--mute-output", "--disable-counter", "--fps", QString::number(project.fps),
                                      "-i", "source.mkv", "--png", folder};
-                    start(tools.acmxvk, args + effect_arguments(pass, project.library, tools.assets, project.processing));
+                    start(tools.acmxvk, args + effect_arguments(pass, project.library_path(prefix), tools.assets, project.processing));
                     return;
                 }
             }

@@ -28,6 +28,11 @@ namespace {
         return std::abs(left - right) <= 1.0e-12 * scale;
     }
 
+    bool same_settings(const acmx2::CustomUniformDefinition &left, const acmx2::CustomUniformDefinition &right) {
+        return nearly_equal(left.minimum, right.minimum) && nearly_equal(left.maximum, right.maximum) &&
+               nearly_equal(left.step, right.step) && nearly_equal(left.value, right.value);
+    }
+
     QString json_entry_file(const QJsonValue &value) {
         if (value.isString())
             return value.toString().trimmed();
@@ -287,7 +292,9 @@ namespace acmx2 {
         return true;
     }
 
-    bool create_shader_manifest(const QString &directory, ShaderManifestFormat format, const QStringList &shaders, QString &error) {
+    static bool set_custom_uniforms(QJsonObject &root, const QList<CustomUniformDefinition> &uniforms, QString &error);
+
+    bool create_shader_manifest(const QString &directory, ShaderManifestFormat format, const QStringList &shaders, QString &error, const QList<CustomUniformDefinition> &uniforms) {
         error.clear();
         if (format == ShaderManifestFormat::Json) {
             QJsonArray entries;
@@ -298,6 +305,8 @@ namespace acmx2 {
             root.insert("backend", QStringLiteral("acmx2"));
             root.insert("library_type", QStringLiteral("source"));
             root.insert("shaders", entries);
+            if (!set_custom_uniforms(root, uniforms, error))
+                return false;
             return write_json_document(directory + "/" + JSON_MANIFEST_NAME, QJsonDocument(root), error);
         }
 
@@ -394,17 +403,41 @@ namespace acmx2 {
         return true;
     }
 
-    bool write_custom_uniforms(const QString &directory, const QList<CustomUniformDefinition> &uniforms, QString &error) {
-        error.clear();
+    bool CustomUniformMerge::add(const QList<CustomUniformDefinition> &incoming, Backend backend) {
+        const int previousSize = static_cast<int>(uniforms.size());
+        bool different = previousSize != incoming.size();
+        for (int index = 0; index < incoming.size(); ++index) {
+            auto uniform = incoming.at(index);
+            if (uniform.slot < 0)
+                uniform.slot = index;
+            const auto existing = std::find_if(uniforms.cbegin(), uniforms.cend(), [&](const auto &item) { return item.name == uniform.name; });
+            if (existing != uniforms.cend()) {
+                const bool moved = existing->slot != uniform.slot;
+                const bool changed = !same_settings(*existing, uniform);
+                different |= moved || changed;
+                if (changed || (moved && backend == Backend::Acmxvk))
+                    conflicts.append(uniform);
+                continue;
+            }
+
+            // OpenGL binds by name. Vulkan shaders address fixed vector components.
+            different = true;
+            if (uniforms.size() >= static_cast<int>(ipc::kShaderSelectionMaxCustomUniforms) ||
+                (backend == Backend::Acmxvk && uniform.slot != uniforms.size())) {
+                conflicts.append(uniform);
+                continue;
+            }
+            uniform.slot = static_cast<int>(uniforms.size());
+            uniforms.append(uniform);
+        }
+        return previousSize > 0 && !incoming.isEmpty() && different;
+    }
+
+    static bool set_custom_uniforms(QJsonObject &root, const QList<CustomUniformDefinition> &uniforms, QString &error) {
         if (uniforms.size() > static_cast<int>(ipc::kShaderSelectionMaxCustomUniforms)) {
             error = QObject::tr("A library can contain at most %1 custom uniforms.").arg(ipc::kShaderSelectionMaxCustomUniforms);
             return false;
         }
-        const QString path = directory + "/" + JSON_MANIFEST_NAME;
-        QJsonDocument document;
-        if (!load_json_document(path, document, error))
-            return false;
-
         QJsonObject entries;
         const bool hasExplicitSlots = std::any_of(uniforms.cbegin(), uniforms.cend(), [](const CustomUniformDefinition &uniform) { return uniform.slot >= 0; });
         std::vector<int> writtenSlots;
@@ -452,11 +485,22 @@ namespace acmx2 {
             }
         }
 
-        QJsonObject root = document.object();
         if (entries.isEmpty())
             root.remove("custom_uniforms");
         else
             root.insert("custom_uniforms", entries);
+        return true;
+    }
+
+    bool write_custom_uniforms(const QString &directory, const QList<CustomUniformDefinition> &uniforms, QString &error) {
+        error.clear();
+        const QString path = directory + "/" + JSON_MANIFEST_NAME;
+        QJsonDocument document;
+        if (!load_json_document(path, document, error))
+            return false;
+        QJsonObject root = document.object();
+        if (!set_custom_uniforms(root, uniforms, error))
+            return false;
         return write_json_document(path, QJsonDocument(root), error);
     }
 
@@ -474,7 +518,7 @@ namespace acmx2 {
         for (int index = 0; index < leftUniforms.size(); ++index) {
             const CustomUniformDefinition &left = leftUniforms.at(index);
             const CustomUniformDefinition &right = rightUniforms.at(index);
-            if (left.name != right.name || left.slot != right.slot || !nearly_equal(left.minimum, right.minimum) || !nearly_equal(left.maximum, right.maximum) || !nearly_equal(left.step, right.step) || !nearly_equal(left.value, right.value)) {
+            if (left.name != right.name || left.slot != right.slot || !same_settings(left, right)) {
                 matches = false;
                 return true;
             }

@@ -24,6 +24,14 @@ namespace acmx2 {
         int slot = -1;
     };
 
+    struct CustomUniformMerge {
+        QList<CustomUniformDefinition> uniforms;
+        QList<CustomUniformDefinition> conflicts;
+
+        /// Merge in import order. Return true when the incoming layout or settings differ.
+        bool add(const QList<CustomUniformDefinition> &incoming, Backend backend);
+    };
+
     enum class ShaderManifestFormat { Json, Text };
     enum class ShaderLibraryType { Source, Runtime };
 
@@ -55,7 +63,7 @@ namespace acmx2 {
     /** Create library.json from index.txt when a JSON manifest is absent. */
     bool migrate_index_manifest_to_json(const QString &directory, bool &created, QString &error);
     /** Create a new manifest in the requested format. */
-    bool create_shader_manifest(const QString &directory, ShaderManifestFormat format, const QStringList &shaders, QString &error);
+    bool create_shader_manifest(const QString &directory, ShaderManifestFormat format, const QStringList &shaders, QString &error, const QList<CustomUniformDefinition> &uniforms = {});
     /** Load custom float-uniform controls from library.json. */
     bool load_custom_uniforms(const QString &directory, QList<CustomUniformDefinition> &uniforms, QString &error);
     /** Rewrite custom float-uniform controls while preserving all other JSON fields. */

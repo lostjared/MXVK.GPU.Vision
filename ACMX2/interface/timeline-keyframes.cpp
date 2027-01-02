@@ -14,10 +14,19 @@ namespace acmxvk::timeline {
             {"sensitivity", "Audio sensitivity", 0.1, 5, 0.1, project.reactivity.sensitivity, project.reactivity.source == "off" ? "Enable audio reactivity in Timeline Properties to use this curve." : "Scales the audio response of reactive shaders."},
             {"dream_strength", "Deep Dream strength", 0.0001, 10, 0.01, clip.dream.strength, clip.dream.enabled ? "Controls the gradient ascent step for each frame." : "Enable Deep Dream on this clip to use this curve."},
             {"morph", "Shader morph", 0, 1, 0.05, 0, "0 shows chain A and 1 shows chain B. Choose B in Shader morph. Clearing this curve leaves only A active."}};
-        QList<acmx2::CustomUniformDefinition> uniforms;
-        if (acmx2::load_custom_uniforms(project.library, uniforms, error)) {
-            for (const auto &u : uniforms)
-                params.append(KeyframeParameter{"uniform." + u.name, u.name, u.minimum, u.maximum, u.step, u.value, "Custom float from library.json. Only shaders using this uniform will respond."});
+        error.clear();
+        const auto paths = project.shader_libraries();
+        for (auto it = paths.cbegin(); it != paths.cend(); ++it) {
+            QList<acmx2::CustomUniformDefinition> uniforms;
+            QString issue;
+            if (!acmx2::load_custom_uniforms(it.value(), uniforms, issue)) {
+                error = issue;
+                continue;
+            }
+            for (const auto &u : uniforms) {
+                const QString name = it.key() + u.name;
+                params.append(KeyframeParameter{"uniform." + name, name, u.minimum, u.maximum, u.step, u.value, "Custom float from " + it.value() + "/library.json"});
+            }
         }
         for (const auto &name : clip.animation.curves.keys()) {
             if (std::none_of(params.cbegin(), params.cend(), [&](const auto &p) { return p.name == name; }))
@@ -101,8 +110,19 @@ namespace acmxvk::timeline {
         return result;
     }
 
+    QJsonObject Keyframes::render_curves(const QString &prefix, bool shaders) const {
+        Keyframes local;
+        for (auto it = curves.cbegin(); it != curves.cend(); ++it) {
+            if (!it.key().startsWith("uniform."))
+                local.curves.insert(it.key(), it.value());
+            else if (shaders && shader_prefix(it.key().mid(8)) == prefix)
+                local.curves.insert("uniform." + it.key().mid(8 + prefix.size()), it.value());
+        }
+        return local.json();
+    }
+
     bool Keyframes::read(const QJsonObject &data, int frames) {
-        static const QRegularExpression uniform("^uniform\\.[a-zA-Z_][a-zA-Z_0-9]*$");
+        static const QRegularExpression uniform("^uniform\\.(?:@[^/]+/)?[a-zA-Z_][a-zA-Z_0-9]*$");
         Keyframes result;
         for (auto it = data.begin(); it != data.end(); ++it) {
             const QString name = it.key();

@@ -1,6 +1,7 @@
 #ifndef ACMXVK_SOURCE_MANIFEST_HPP
 #define ACMXVK_SOURCE_MANIFEST_HPP
 
+#include "shader-manifest.hpp"
 #include <QString>
 #include <QStringList>
 
@@ -17,9 +18,10 @@ namespace acmx2 {
      *
      * Fragment shaders are discovered recursively outside directories named
      * `compute`; compute shaders are discovered beneath a `compute` directory.
-     * Existing custom-uniform ranges and values are preserved.
+     * Imported slots and settings take precedence over generated defaults
+     * and existing output metadata.
      */
-    bool create_acmxvk_source_manifest(const QString &rootDirectory, const QString &outputPath, AcmxvkSourceManifestResult &result, QString &error);
+    bool create_acmxvk_source_manifest(const QString &rootDirectory, const QString &outputPath, AcmxvkSourceManifestResult &result, QString &error, const CustomUniformMerge &imported = {});
 
     /**
      * Generate a source manifest from an explicit subset of files below root.

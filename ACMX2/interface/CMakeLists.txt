@@ -138,6 +138,7 @@ set(LAUNCHER_GUI_HEADERS
     syntax.hpp
     timeline.hpp
     timeline-editor.hpp
+    timeline-shader-tree.hpp
     timeline-automation.hpp
     timeline-playback.hpp
     timeline-preview.hpp
@@ -260,6 +261,12 @@ if(BUILD_TESTING)
         target_link_libraries(acmxvk_source_manifest_test PRIVATE Qt5::Core)
     endif()
     add_test(NAME acmxvk_source_manifest COMMAND acmxvk_source_manifest_test)
+    add_executable(library_builder_test tests/library-builder-test.cpp library-builder.cpp
+        library-builder.hpp acmxvk-source-manifest.cpp shader-manifest.cpp)
+    target_include_directories(library_builder_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(library_builder_test PRIVATE Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Concurrent)
+    add_test(NAME library_builder COMMAND library_builder_test)
+    set_tests_properties(library_builder PROPERTIES TIMEOUT 20)
     add_executable(effect_pack_controls_test
         tests/effect-pack-controls-test.cpp
         effect-pack-controls.cpp
@@ -310,7 +317,7 @@ if(BUILD_TESTING)
     add_test(NAME effect_pack_project COMMAND effect_pack_project_test)
     add_executable(acmxvk_timeline_test tests/timeline-test.cpp timeline.cpp timeline-video.cpp timeline-mask.cpp timeline-trim.cpp timeline-timing.cpp timeline-recovery.cpp timeline-relink.cpp timeline-transitions.cpp timeline-random.cpp timeline-audio.cpp timeline-beats.cpp timeline-keyframes.cpp timeline-output.cpp timeline-preview.cpp timeline-queue.cpp timeline-performance.cpp timeline-waveform.cpp deep-dream-configuration.cpp media-probe.cpp shader-manifest.cpp)
     target_include_directories(acmxvk_timeline_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-    target_link_libraries(acmxvk_timeline_test PRIVATE Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Gui ${INTERFACE_FFMPEG_TARGET})
+    target_link_libraries(acmxvk_timeline_test PRIVATE Qt${QT_VERSION_MAJOR}::Widgets ${INTERFACE_FFMPEG_TARGET})
     add_test(NAME acmxvk_timeline COMMAND acmxvk_timeline_test)
     add_executable(acmxvk_workspace_test tests/timeline-workspace-test.cpp timeline-workspace.cpp timeline-workspace.hpp)
     target_include_directories(acmxvk_workspace_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

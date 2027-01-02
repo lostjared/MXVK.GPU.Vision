@@ -7,6 +7,7 @@
 #include "timeline-queue-dialog.hpp"
 #include "timeline-recovery.hpp"
 #include "timeline-relink.hpp"
+#include "timeline-shader-tree.hpp"
 #include "timeline-shortcuts.hpp"
 #include "timeline-waveform.hpp"
 #include "timeline-workspace.hpp"
@@ -18,12 +19,12 @@
 #include <optional>
 
 namespace acmxvk::timeline {
-    QLineEdit *shader_search_box(QListView *results) {
+    QLineEdit *shader_search_box(QAbstractItemView *results) {
         class Search : public QLineEdit {
-            QListView *results;
+            QAbstractItemView *results;
 
           public:
-            explicit Search(QListView *view) : results(view) {
+            explicit Search(QAbstractItemView *view) : results(view) {
                 setClearButtonEnabled(true);
                 setToolTip("Use Up and Down to select a match, Enter to add it, and Esc to clear the search.");
             }
@@ -36,6 +37,18 @@ namespace acmxvk::timeline {
                     return;
                 }
                 if (key == Qt::Key_Up || key == Qt::Key_Down) {
+                    if (auto *tree = qobject_cast<QTreeWidget *>(results)) {
+                        auto *item = tree->currentItem();
+                        while (item) {
+                            item = key == Qt::Key_Up ? tree->itemAbove(item) : tree->itemBelow(item);
+                            if (item && item->parent()) {
+                                tree->setCurrentItem(item);
+                                tree->scrollToItem(item);
+                                break;
+                            }
+                        }
+                        return;
+                    }
                     auto *model = results->model();
                     if (model && model->rowCount()) {
                         const int row = results->currentIndex().row() + (key == Qt::Key_Up ? -1 : 1);
@@ -1059,9 +1072,8 @@ namespace acmxvk::timeline {
             QListWidget *bin = new QListWidget;
             QListWidget *chain = new QListWidget;
             QStringList shaders;
-            QListView *shader_results = new QListView;
+            ShaderTree *shader_results = new ShaderTree;
             QLineEdit *shader_search = shader_search_box(shader_results);
-            QStringListModel *matches = new QStringListModel(this);
             QLabel *match_count = new QLabel;
             QPushButton *add_pass = nullptr;
             QPushButton *morph = nullptr;
@@ -1122,7 +1134,7 @@ namespace acmxvk::timeline {
             void jump_marker(bool forward);
             void manage_marks(MarkAction action, int index = -1);
             void select_mark(int index);
-            void load_library();
+            void load_library(const QString &preferred = {});
             void filter_shaders();
             void inspect();
             void configure_dream();
@@ -1215,6 +1227,7 @@ namespace acmxvk::timeline {
                     clear_draft();
                     Project empty;
                     empty.library = project.library;
+                    empty.extra_libraries = project.extra_libraries;
                     state = {empty, 0};
                     filename.clear();
                     dirty = false;
@@ -1536,43 +1549,47 @@ namespace acmxvk::timeline {
             shader_search->setPlaceholderText("Search shaders  /  Ctrl+F");
             search->addWidget(shader_search, 1);
             search->addWidget(match_count);
-            shader_results->setModel(matches);
-            shader_results->setEditTriggers(QAbstractItemView::NoEditTriggers);
-            shader_results->setUniformItemSizes(true);
-            shader_results->setMinimumHeight(44);
-            shader_results->setAccessibleName("Matching shaders");
-            shader_results->setStyleSheet("QListView {background:#11161d; color:#dfe7f2; border:1px solid #354254; font-size:12px;}"
-                                          "QListView::item {padding:2px 5px;} QListView::item:selected {background:#245681; color:white;}");
-            stack->addWidget(shader_results, 1);
+            stack->addWidget(shader_results, 2);
             connect(shader_search, &QLineEdit::textChanged, this, &Editor::filter_shaders);
             auto *apply = row(stack);
             add_pass = button(apply, "+ Add pass", "effect", [this] {
-                const auto index = shader_results->currentIndex();
-                if (!index.isValid())
+                const QString name = shader_results->selected_pass();
+                if (name.isEmpty())
                     return;
-                const QString name = index.data().toString();
                 alter([&](Clip &c) { c.shaders << name; });
                 shader_search->setFocus();
                 shader_search->selectAll();
             });
             connect(shader_search, &QLineEdit::returnPressed, add_pass, &QPushButton::click);
-            connect(shader_results, &QListView::activated, add_pass, &QPushButton::click);
+            connect(shader_results, &QTreeWidget::currentItemChanged, this, [this] {
+                add_pass->setEnabled(!shader_results->selected_pass().isEmpty());
+            });
+            connect(shader_results, &QTreeWidget::itemActivated, add_pass, &QPushButton::click);
             button(apply, "Thumbnails...", "thumbnails", [this] {
                 stop_monitor();
                 QStringList passes;
                 if (browse_shaders(this, project, state.frame, tools, shaders, [this](const QString &text) { console->append(text); }, passes))
                     alter([&](Clip &clip) { clip.shaders = passes; });
             })->setToolTip("Compare shader passes on the current source frame.");
-            button(apply, "Use live chain", "link", [this] {
-                for (const auto &name : session)
-                    if (!shaders.contains(name)) {
+            button(apply, "Use live chain", "link", [this, library] {
+                const auto paths = project.shader_libraries();
+                const auto live = std::find_if(paths.cbegin(), paths.cend(), [&](const QString &path) { return QDir(path) == QDir(library); });
+                if (live == paths.cend()) {
+                    status->setText("Add the live shader library first: " + library);
+                    return;
+                }
+                QStringList passes;
+                for (const auto &name : session) {
+                    if (!shaders.contains(live.key() + name)) {
                         status->setText("Live pass missing in this library: " + name);
                         return;
                     }
-                alter([&](Clip &c) { c.shaders = session; });
+                    passes << live.key() + name;
+                }
+                alter([&](Clip &c) { c.shaders = passes; });
             })->setEnabled(!session.isEmpty());
             chain->setMinimumHeight(44);
-            chain->setStyleSheet("QListWidget {font-size:12px;} QListWidget::item {padding:2px 5px;}");
+            chain->setStyleSheet("QListWidget::item {height:18px; padding:0px 5px;}");
             chain->setAccessibleName("Selected shader passes");
             stack->addWidget(chain, 1);
             auto *order = row(stack);
@@ -1609,23 +1626,84 @@ namespace acmxvk::timeline {
                 }
             });
             morph->setToolTip("Blend this chain with a second shader chain on the same clip.");
-            button(library_actions, "Choose shader library...", "library", [this] {
-                QString path = QFileDialog::getExistingDirectory(this, "Select compiled ACMXVK library", project.library);
+            const auto choose_library = [this](const std::optional<QString> &replace) {
+                const auto start = project.library_path(replace.value_or(QString()));
+                QString path = QFileDialog::getExistingDirectory(this, "Select compiled ACMXVK library", start);
                 if (path.isEmpty())
                     return;
                 if (acmx2::shader_manifest_exists(QDir(path).filePath(".acmxvk-build")))
                     path = QDir(path).filePath(".acmxvk-build");
                 QStringList names;
                 QString error;
-                if (!acmx2::load_shader_manifest(path, names, error) || names.isEmpty() || !names.first().endsWith(".spv")) {
+                if (!acmx2::load_shader_manifest(path, names, error) || names.isEmpty() || !names.first().endsWith(".spv", Qt::CaseInsensitive)) {
                     QMessageBox::warning(this, "Shader library", error.isEmpty() ? "Choose a compiled SPIR-V library. Build sources with Playback > Build first." : error);
                     return;
                 }
+                Project edited = project;
+                QString prefix;
+                if (replace) {
+                    prefix = *replace;
+                    const auto paths = project.shader_libraries();
+                    for (auto it = paths.cbegin(); it != paths.cend(); ++it) {
+                        if (it.key() != prefix && QDir(it.value()) == QDir(path)) {
+                            QMessageBox::information(this, "Shader library", "This library is already in the tree.");
+                            return;
+                        }
+                    }
+                    if (prefix.isEmpty())
+                        edited.library = path;
+                    else
+                        edited.extra_libraries[prefix] = path;
+                } else {
+                    prefix = edited.add_library(path);
+                }
+                if (edited.library != project.library || edited.extra_libraries != project.extra_libraries) {
+                    snapshot();
+                    project = edited;
+                }
+                load_library(prefix);
+                refresh();
+            };
+            button(library_actions, "Add library...", "library", [choose_library] { choose_library(std::nullopt); })
+                ->setToolTip("Add a compiled shader library. Right-click a library in the tree to replace or remove it.");
+            shader_results->setContextMenuPolicy(Qt::CustomContextMenu);
+            connect(shader_results, &QTreeWidget::customContextMenuRequested, this, [this, choose_library](const QPoint &point) {
+                auto *root = shader_results->itemAt(point);
+                if (!root)
+                    return;
+                if (root->parent())
+                    root = root->parent();
+                const auto prefix = root->data(0, Qt::UserRole).toString();
+                QMenu menu(this);
+                auto *replace = menu.addAction("Replace library...");
+                auto *remove = menu.addAction("Remove library");
+                const auto *action = menu.exec(shader_results->viewport()->mapToGlobal(point));
+                if (action == replace)
+                    choose_library(prefix);
+                if (action != remove)
+                    return;
+                const auto uses = [&](const Clip &clip) {
+                    for (const auto &name : clip.shaders + clip.morph_shaders)
+                        if (shader_prefix(name) == prefix)
+                            return true;
+                    for (const auto &key : clip.animation.curves.keys())
+                        if (key.startsWith("uniform.") && shader_prefix(key.mid(8)) == prefix)
+                            return true;
+                    return false;
+                };
+                if (std::any_of(project.clips.cbegin(), project.clips.cend(), uses) ||
+                    std::any_of(project.adjustments.cbegin(), project.adjustments.cend(), [&](const auto &layer) { return uses(layer.effects); })) {
+                    QMessageBox::information(this, "Library in use", "Remove this library's passes and uniform keyframes from clips and adjustment layers first.");
+                    return;
+                }
                 snapshot();
-                project.library = path;
+                if (prefix.isEmpty())
+                    project.library.clear();
+                else
+                    project.extra_libraries.remove(prefix);
                 load_library();
                 refresh();
-            })->setToolTip("Change the compiled library for the whole timeline");
+            });
             tabs->addTab(fx, "Shader chain");
             auto *neural = new QWidget;
             neural->setObjectName("effectsPage");
@@ -2062,9 +2140,9 @@ namespace acmxvk::timeline {
             if (from.isEmpty())
                 return;
             to.append(state);
-            const QString library = project.library;
+            const auto libraries = project.shader_libraries();
             state = from.takeLast();
-            if (library != project.library)
+            if (libraries != project.shader_libraries())
                 load_library();
             mark_dirty();
             refresh();
@@ -2160,21 +2238,12 @@ namespace acmxvk::timeline {
             refresh_previews();
         }
 
-        void Editor::load_library() {
+        void Editor::load_library(const QString &preferred) {
             tracks->automation->load_library();
-            QStringList entries;
             QString error;
-            shaders.clear();
-            shader_results->setToolTip(project.library);
-            if (!acmx2::load_shader_manifest(project.library, entries, error)) {
+            shaders = shader_results->load(project, error, preferred);
+            if (!error.isEmpty() || shaders.isEmpty())
                 status->setText("Choose a compiled shader library. " + error);
-            } else {
-                for (const auto &name : entries)
-                    if (name.endsWith(".spv", Qt::CaseInsensitive))
-                        shaders.append(name);
-                if (shaders.isEmpty())
-                    status->setText("Build the source library with Playback > Build or choose an existing compiled library.");
-            }
             const QSignalBlocker block(shader_search);
             shader_search->clear();
             filter_shaders();
@@ -2182,11 +2251,9 @@ namespace acmxvk::timeline {
 
         void Editor::filter_shaders() {
             const QString query = shader_search->text().trimmed();
-            matches->setStringList(query.isEmpty() ? shaders : shaders.filter(query, Qt::CaseInsensitive));
-            const int count = matches->rowCount();
+            const int count = shader_results->filter(query);
             match_count->setText(count ? QString("%1 / %2").arg(count).arg(shaders.size()) : "No matches");
-            shader_results->setCurrentIndex(matches->index(0));
-            add_pass->setEnabled(count > 0);
+            add_pass->setEnabled(!shader_results->selected_pass().isEmpty());
         }
 
         void Editor::configure_dream() {
@@ -2259,7 +2326,12 @@ namespace acmxvk::timeline {
                     dream_summary->setText(QString("%1\nLayer %2  /  Iterations %3\nStrength %4  /  %5").arg(basename(d.model_file), d.layer).arg(d.iterations).arg(d.strength).arg(temporal));
                 }
                 for (const QString &name : c.shaders) {
-                    auto *item = new QListWidgetItem(name, chain);
+                    const QString prefix = shader_prefix(name);
+                    const QString path = project.library_path(prefix);
+                    const QString file = name.mid(prefix.size());
+                    const QString label = prefix.isEmpty() ? library_label(path) : prefix.mid(1, prefix.size() - 2);
+                    auto *item = new QListWidgetItem(project.extra_libraries.isEmpty() ? name : label + "  /  " + file, chain);
+                    item->setToolTip(QDir::toNativeSeparators(QDir(path).filePath(file)));
                     if (!shaders.contains(name)) {
                         item->setForeground(QColor("#ff8466"));
                         item->setToolTip("Missing from this library");

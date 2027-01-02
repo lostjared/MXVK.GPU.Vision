@@ -36,8 +36,6 @@ function(vision_style_timeline source)
             monitor->setWordWrap(true);]] text "${text}")
         string(REPLACE [[scroll->viewport()->setStyleSheet("background:#141820;");]]
             [[scroll->setObjectName("timelineScroll");]] text "${text}")
-        string(REPLACE [[chain->setStyleSheet("QListWidget {font-size:12px;} QListWidget::item {padding:2px 5px;}");]]
-            [[chain->setStyleSheet("QListWidget::item {padding:2px 5px;}");]] text "${text}")
         string(REPLACE [[QPushButton {background:#245681; border-color:#5d92c9;}]]
             [[QPushButton {text-decoration:underline;}]] text "${text}")
 

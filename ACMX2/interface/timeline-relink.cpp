@@ -30,8 +30,12 @@ namespace acmxvk::timeline {
                 add(c.model, "DNN");
             if (!c.dream.model_file.isEmpty())
                 add(c.dream.model_file, "Deep Dream");
-            for (const auto &name : c.shaders + c.morph_shaders)
-                shaders.insert(name);
+            for (const auto &name : c.shaders + c.morph_shaders) {
+                const QString prefix = shader_prefix(name);
+                auto &link = add(p.library_path(prefix), "Shader library");
+                link.library = true;
+                link.shaders.insert(name.mid(prefix.size()));
+            }
         };
         for (const auto &c : p.clips) {
             range(c.source, c.out);
@@ -50,7 +54,9 @@ namespace acmxvk::timeline {
             auto &link = add(p.reactivity.file, "Reactivity");
             link.audio_end = std::max(link.audio_end, 0);
         }
-        if (performance || !shaders.isEmpty()) {
+        for (const auto &path : p.extra_libraries)
+            add(path, "Shader library").library = true;
+        if (performance) {
             auto &link = add(p.library, "Shader library");
             link.library = true;
             link.required |= performance;
@@ -71,7 +77,7 @@ namespace acmxvk::timeline {
             if (!acmx2::load_shader_manifest(link.path, names, error))
                 return error;
             const QSet<QString> available(names.cbegin(), names.cend());
-            for (const auto &name : shaders)
+            for (const auto &name : link.shaders)
                 if (!available.contains(name) || !QFileInfo(QDir(link.path).filePath(name)).isFile())
                     return "Missing shader " + name;
             return {};
@@ -179,6 +185,8 @@ namespace acmxvk::timeline {
             edit.reactivity.file = links.value(edit.reactivity.file).path;
         if (links.value(edit.library).library)
             edit.library = links.value(edit.library).path;
+        for (auto &path : edit.extra_libraries)
+            path = links.value(path).path;
         const auto effects = [&](Clip &c) {
             if (!c.model.isEmpty())
                 c.model = links.value(c.model).path;

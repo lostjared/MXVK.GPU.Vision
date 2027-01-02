@@ -72,7 +72,8 @@ namespace acmxvk::timeline {
             if (d.gpu_filter_first && (clip.gpu.isEmpty() || !clip.dnn.isEmpty()))
                 return "Running filters before Deep Dream requires a GPU filter chain and no DNN.";
             for (const auto &name : clip.shaders + clip.morph_shaders) {
-                if (!name.endsWith(".spv", Qt::CaseInsensitive) || !QDir::isRelativePath(name) || QDir::fromNativeSeparators(name).split('/').contains(".."))
+                const auto file = name.mid(shader_prefix(name).size());
+                if (!file.endsWith(".spv", Qt::CaseInsensitive) || !QDir::isRelativePath(file) || QDir::fromNativeSeparators(file).split('/').contains(".."))
                     return "Invalid shader name: " + name;
             }
             return {};
@@ -80,6 +81,56 @@ namespace acmxvk::timeline {
     } // namespace
 
     QString timecode(int frame, int fps) { return QStringLiteral("%1:%2:%3:%4").arg(frame / fps / 3600, 2, 10, QChar('0')).arg(frame / fps / 60 % 60, 2, 10, QChar('0')).arg(frame / fps % 60, 2, 10, QChar('0')).arg(frame % fps, 2, 10, QChar('0')); }
+
+    QString shader_prefix(const QString &name) {
+        return name.startsWith('@') ? name.left(name.indexOf('/') + 1) : QString();
+    }
+
+    QString library_label(const QString &path) {
+        QDir dir(path);
+        if (dir.dirName() == ".acmxvk-build")
+            dir.cdUp();
+        if (dir.dirName().compare("shaders", Qt::CaseInsensitive) == 0 && !dir.isRoot())
+            dir.cdUp();
+        return dir.dirName().isEmpty() ? QStringLiteral("Library") : dir.dirName();
+    }
+
+    QMap<QString, QString> Project::shader_libraries() const {
+        auto paths = extra_libraries;
+        if (!library.isEmpty())
+            paths.insert(QString(), library);
+        return paths;
+    }
+
+    QString Project::add_library(const QString &directory) {
+        const QString path = QDir(directory).absolutePath();
+        const auto paths = shader_libraries();
+        for (auto it = paths.cbegin(); it != paths.cend(); ++it)
+            if (QDir(it.value()) == QDir(path))
+                return it.key();
+        if (library.isEmpty()) {
+            library = path;
+            return {};
+        }
+        const QString base = library_label(path);
+        QString label = base;
+        for (int suffix = 2; label == library_label(library) || extra_libraries.contains("@" + label + "/"); ++suffix)
+            label = base + " (" + QString::number(suffix) + ")";
+        const QString prefix = "@" + label + "/";
+        extra_libraries.insert(prefix, path);
+        return prefix;
+    }
+
+    QVector<ShaderRun> shader_runs(const QStringList &passes) {
+        QVector<ShaderRun> runs;
+        for (const auto &name : passes) {
+            const auto prefix = shader_prefix(name);
+            if (runs.isEmpty() || runs.last().prefix != prefix)
+                runs.append(ShaderRun{prefix, {}});
+            runs.last().files.append(name.mid(prefix.size()));
+        }
+        return runs;
+    }
 
     int Project::source_frames(int index) const { return media[index].image ? 1 : std::max(1, qRound(media[index].seconds * fps)); }
 
@@ -576,9 +627,17 @@ namespace acmxvk::timeline {
         if (std::any_of(media.cbegin(), media.cend(), [](const Media &m) { return m.image; }) ||
             std::any_of(clips.cbegin(), clips.cend(), [](const Clip &c) { return c.timing.hold; }))
             version = 14;
+        if (!extra_libraries.isEmpty())
+            version = 15;
         const auto &r = reactivity;
         const QJsonObject reaction{{"source", r.source}, {"file", relative(r.file)}, {"sensitivity", r.sensitivity}, {"warm_rate", r.warm_rate}, {"buffers", r.buffers}, {"audio_time", r.audio_time}, {"loop", r.loop}, {"soundtrack", r.soundtrack}};
         QJsonObject object{{"format", "acmxvk-timeline"}, {"version", version}, {"fps", fps}, {"width", size.width()}, {"height", size.height()}, {"library", relative(library)}, {"media", files}, {"clips", edits}, {"output", output.json()}, {"processing", processing.json()}, {"reactivity", reaction}};
+        if (!extra_libraries.isEmpty()) {
+            QJsonObject paths;
+            for (auto it = extra_libraries.cbegin(); it != extra_libraries.cend(); ++it)
+                paths.insert(it.key(), relative(it.value()));
+            object["extra_libraries"] = paths;
+        }
         if (version >= 3) {
             QJsonArray tracks;
             for (const auto &c : audio_clips)
@@ -622,8 +681,8 @@ namespace acmxvk::timeline {
             return file.errorString();
         const auto obj = QJsonDocument::fromJson(file.readAll()).object();
         const int version = obj["version"].toInt();
-        if (obj["format"] != "acmxvk-timeline" || version < 1 || version > 14 || !obj["media"].isArray() || !obj["clips"].isArray())
-            return "Expected an ACMXVK timeline project (versions 1 through 14).";
+        if (obj["format"] != "acmxvk-timeline" || version < 1 || version > 15 || !obj["media"].isArray() || !obj["clips"].isArray())
+            return "Expected an ACMXVK timeline project (versions 1 through 15).";
         const QDir base = QFileInfo(path).absoluteDir();
         Project p;
         if (version >= 2) {
@@ -647,6 +706,14 @@ namespace acmxvk::timeline {
             }
         }
         p.library = file_path(base, obj["library"].toString());
+        if (version >= 15) {
+            const auto paths = obj["extra_libraries"].toObject();
+            for (auto it = paths.constBegin(); it != paths.constEnd(); ++it) {
+                if (it.key().size() < 3 || shader_prefix(it.key()) != it.key() || it.value().toString().isEmpty())
+                    return "Invalid shader library reference.";
+                p.extra_libraries.insert(it.key(), file_path(base, it.value().toString()));
+            }
+        }
         p.fps = obj["fps"].toInt();
         p.size = QSize(obj["width"].toInt(), obj["height"].toInt());
         if (p.fps < 1 || p.fps > 60 || 48000 % p.fps || p.size.width() < 16 || p.size.height() < 16 || p.size.width() > 8192 || p.size.height() > 8192 || p.size.width() % 2 || p.size.height() % 2)
@@ -821,13 +888,12 @@ namespace acmxvk::timeline {
     }
 
     namespace {
-        // A render checks many clips against one library. Load its metadata once.
+        // Cache each library separately, even when two packs use the same names.
         struct EffectAssets {
-            QStringList available;
-            QList<acmx2::CustomUniformDefinition> uniforms;
-            bool loaded_uniforms = false;
+            QMap<QString, QStringList> manifests;
+            QMap<QString, QList<acmx2::CustomUniformDefinition>> controls;
 
-            QString check(const Clip &clip, const QString &library, const Tools &tools) {
+            QString check(const Clip &clip, const Project &project, const Tools &tools) {
                 const QString issue = validate_effects(clip);
                 if (!issue.isEmpty())
                     return issue;
@@ -837,26 +903,25 @@ namespace acmxvk::timeline {
                     return "use ACMXVK built with WITH_DEEP_DREAM=ON or disable Deep Dream.";
                 if (clip.dream.enabled && !QFileInfo(clip.dream.model_file).isFile())
                     return "Deep Dream model unavailable: " + clip.dream.model_file;
-                if (clip.has_shaders() && available.isEmpty()) {
-                    QString error;
-                    if (!acmx2::load_shader_manifest(library, available, error))
-                        return error;
-                }
                 const auto passes = clip.morphing() ? clip.shaders + clip.morph_shaders : clip.shaders;
-                for (const auto &name : passes) {
-                    if (!available.contains(name) || !QFileInfo(QDir(library).filePath(name)).isFile())
-                        return "missing compiled shader " + name;
-                }
-                if (clip.has_shaders()) {
+                for (const auto &run : shader_runs(passes)) {
+                    const auto library = project.library_path(run.prefix);
+                    if (library.isEmpty())
+                        return "missing shader library for " + run.prefix + run.files.first();
+                    QString error;
+                    if (!manifests.contains(library) && !acmx2::load_shader_manifest(library, manifests[library], error))
+                        return error;
+                    for (const auto &name : run.files)
+                        if (!manifests[library].contains(name) || !QFileInfo(QDir(library).filePath(name)).isFile())
+                            return "missing compiled shader " + run.prefix + name;
                     const auto &curves = clip.animation.curves;
                     for (auto it = curves.cbegin(); it != curves.cend(); ++it) {
-                        if (!it.key().startsWith("uniform."))
+                        if (!it.key().startsWith("uniform.") || shader_prefix(it.key().mid(8)) != run.prefix)
                             continue;
-                        QString error;
-                        if (!loaded_uniforms && !acmx2::load_custom_uniforms(library, uniforms, error))
+                        if (!controls.contains(library) && !acmx2::load_custom_uniforms(library, controls[library], error))
                             return error;
-                        loaded_uniforms = true;
-                        const QString name = it.key().mid(8);
+                        const auto &uniforms = controls[library];
+                        const QString name = it.key().mid(8 + run.prefix.size());
                         const auto def = std::find_if(uniforms.cbegin(), uniforms.cend(), [&](const auto &u) { return u.name == name; });
                         if (def == uniforms.cend())
                             return "missing animated shader uniform " + name;
@@ -870,7 +935,13 @@ namespace acmxvk::timeline {
         };
     } // namespace
 
-    QString check_effect_assets(const Clip &clip, const QString &library, const Tools &tools) { return EffectAssets{}.check(clip, library, tools); }
+    QString check_effect_assets(const Clip &clip, const Project &project, const Tools &tools) { return EffectAssets{}.check(clip, project, tools); }
+
+    QString check_effect_assets(const Clip &clip, const QString &library, const Tools &tools) {
+        Project project;
+        project.library = library;
+        return check_effect_assets(clip, project, tools);
+    }
 
     QString render(const Project &edit, const Tools &tools, const QString &destination, const std::atomic_bool &cancel, const Progress &progress, const ToolLog &log) {
         Project project = edit;
@@ -908,7 +979,7 @@ namespace acmxvk::timeline {
         bool adjustment_shaders = false;
         const auto adjustments = project.active_adjustments();
         for (const auto &layer : adjustments) {
-            const auto error = assets.check(layer.effects, project.library, tools);
+            const auto error = assets.check(layer.effects, project, tools);
             if (!error.isEmpty())
                 return "Adjustment at " + timecode(layer.effects.in, project.fps) + ": " + error;
             adjustment_shaders |= layer.effects.has_shaders();
@@ -922,7 +993,7 @@ namespace acmxvk::timeline {
                 return label + "source video unavailable.";
             any_audio |= settings.audio != "none" && project.source_gain && !clip.mute && (reaction.replace_audio() || clip.linked_audio(project.media[clip.source]));
             any_shaders |= clip.has_shaders();
-            const auto error = assets.check(clip, project.library, tools);
+            const auto error = assets.check(clip, project, tools);
             if (!error.isEmpty())
                 return label + error;
         }
@@ -964,15 +1035,17 @@ namespace acmxvk::timeline {
             if (clip.out - clip.in > reverse_batch(clip.source))
                 total += clip.out - clip.in;
         }
-        const auto effect_passes = [&](const Clip &c) {
-            return int(blend(c)) + int(masked(c)) + (c.morphing() ? 2 : 0);
+        const auto effect_frames = [&](const Clip &c, int intro) {
+            const auto extra = [](const QStringList &chain) { return std::max(0, int(shader_runs(chain).size()) - 1); };
+            const auto intermediate = qint64(c.frames()) * (extra(c.shaders) + (c.morphing() ? extra(c.morph_shaders) : 0));
+            return intermediate + (c.frames() + intro) * (int(blend(c)) + int(masked(c)) + (c.morphing() ? 2 : 0));
         };
         for (int i = 0; i < project.clips.size(); ++i) {
             const auto &c = project.clips[i];
             const int intro = i == 0 ? warning_frames : 0;
             if (c.timing.reverse && c.out - c.in > reverse_batch(c.source))
                 total += c.out - c.in;
-            total += c.frames() + (c.frames() + intro) * (int(needs_engine(i)) + effect_passes(c));
+            total += c.frames() + (c.frames() + intro) * int(needs_engine(i)) + effect_frames(c, intro);
             if (c.transition.frames || (i && project.clips[i - 1].transition.frames))
                 total += c.span() + intro;
         }
@@ -981,7 +1054,7 @@ namespace acmxvk::timeline {
         };
         for (const auto &layer : adjustments) {
             const auto &c = layer.effects;
-            total += c.frames() * (1 + int(c.primary_processed() || fx.mitigation) + effect_passes(c));
+            total += c.frames() * (1 + int(c.primary_processed() || fx.mitigation)) + effect_frames(c, 0);
             if (!replaces_picture(layer))
                 total += output_frames;
         }
@@ -1175,28 +1248,27 @@ namespace acmxvk::timeline {
                     return label + " / Unexpected frame duration in " + path + ". " + check.error;
                 return {};
             };
-            const auto process = [&](const Clip &branch, const QString &path, const QString &stage) -> QString {
+            const auto process_run = [&](const Clip &branch, const QString &prefix, const QString &source, const QString &path,
+                                         const QString &stage, bool last) -> QString {
                 // --use-source-fps is a real-time playback clock that can discard late DNN frames.
-                QStringList args{"--headless", "--constant-frame-rate", "--no-drop", "--mute-output", "--fps", fps, "--disable-counter", "-i", input, "-o", path, "--encode-codec", "ffv1"};
-                args += effect_arguments(branch, project.library, tools.assets, fx);
+                QStringList args{"--headless", "--constant-frame-rate", "--no-drop", "--mute-output", "--fps", fps, "--disable-counter", "-i", source, "-o", path, "--encode-codec", "ffv1"};
+                auto processing = fx;
+                processing.mitigation = fx.mitigation && last;
+                args += effect_arguments(branch, project.library_path(prefix), tools.assets, processing);
                 const bool reactive = react && !branch.shaders.isEmpty();
                 if (reactive)
                     args += reaction.arguments();
                 if (!c.animation.curves.isEmpty() || c.initial_time != 0) {
-                    auto curves = c.animation.json();
+                    auto curves = c.animation.render_curves(prefix, !branch.shaders.isEmpty());
                     // These two curves are applied after both shader chains.
                     curves.remove("strength");
                     curves.remove("morph");
-                    if (!c.dream.enabled)
+                    if (!branch.dream.enabled)
                         curves.remove("dream_strength");
                     if (!reactive)
                         curves.remove("sensitivity");
-                    if (branch.shaders.isEmpty()) {
+                    if (branch.shaders.isEmpty())
                         curves.remove("speed");
-                        for (const auto &key : curves.keys())
-                            if (key.startsWith("uniform."))
-                                curves.remove(key);
-                    }
                     if (!curves.isEmpty() || (!branch.shaders.isEmpty() && c.initial_time != 0)) {
                         const auto file = path + ".keys.json";
                         const QJsonObject data{{"curves", curves}, {"initial_time", c.initial_time}};
@@ -1205,10 +1277,45 @@ namespace acmxvk::timeline {
                         args << "--timeline-keyframes" << file;
                     }
                 }
-                if (warning)
+                if (warning && last)
                     args << "--photosensitivity-warning";
-                const auto issue = run(tools.acmxvk, args, stage + "  /  " + label, video_frames);
-                return issue.isEmpty() ? check_video(path) : issue;
+                const auto issue = run(tools.acmxvk, args, stage + "  /  " + label, last ? video_frames : c.frames());
+                return issue.isEmpty() && last ? check_video(path) : issue;
+            };
+            const auto process = [&](const Clip &branch, const QString &path, const QString &stage) -> QString {
+                // Each renderer invocation owns one manifest and uniform layout.
+                // Keep adjacent passes together and hand off FFV1 at library changes.
+                const auto runs = shader_runs(branch.shaders);
+                if (runs.isEmpty())
+                    return process_run(branch, {}, input, path, stage, true);
+                QString source = input;
+                Clip part = branch;
+                for (int i = 0; i < runs.size(); ++i) {
+                    const bool last = i + 1 == runs.size();
+                    const auto target = last ? path : QString("part%1-").arg(i) + path;
+                    part.shaders = runs[i].files;
+                    const auto issue = process_run(part, runs[i].prefix, source, target, stage, last);
+                    if (!issue.isEmpty())
+                        return issue;
+                    if (i)
+                        QFile::remove(work.filePath(source));
+                    if (last)
+                        break;
+                    part.dream.enabled = false;
+                    part.dnn.clear();
+                    part.gpu.clear();
+                    source = target;
+                    if (react) {
+                        // The renderer mutes its output. Restore the original analysis stream.
+                        source = "audio-" + target;
+                        auto args = ffmpeg_options;
+                        args << "-i" << target << "-i" << input << "-map" << "0:v:0" << "-map" << "1:a:0" << "-c" << "copy" << source;
+                        if (const auto error = run(tools.ffmpeg, args, "Restoring analysis audio"); !error.isEmpty())
+                            return error;
+                        QFile::remove(work.filePath(target));
+                    }
+                }
+                return {};
             };
             const auto merge = [&](const QString &key, const QString &base, const QString &target, const QString &result) -> QString {
                 // The strength mix has an unprocessed input without a warning
@@ -1236,8 +1343,10 @@ namespace acmxvk::timeline {
                                                "[2:v]scale=%3:%4:flags=neighbor,format=yuv420p,settb=1/%2,setpts=N[mask];"
                                                "[base][fx][mask]maskedmerge[out]").arg(pad, fps).arg(project.size.width()).arg(project.size.height());
                 auto args = ffmpeg_options;
+                // FFmpeg may infer 29.83 fps for a 30 fps Matroska input.
+                // Keep the encoder on the same clock as the frame-indexed mask.
                 args << "-i" << base << "-i" << target << "-f" << "rawvideo" << "-pix_fmt" << "yuv420p" << "-s" << "2x2" << "-framerate" << fps << "-i" << matte
-                     << "-filter_complex" << filter << "-map" << "[out]" << "-frames:v" << QString::number(video_frames) << "-c:v" << "ffv1" << result;
+                     << "-filter_complex" << filter << "-map" << "[out]" << "-r" << fps << "-frames:v" << QString::number(video_frames) << "-c:v" << "ffv1" << result;
                 const auto stage = strength ? "Blending effect strength  /  " : "Morphing shader chains  /  ";
                 const auto issue = run(tools.ffmpeg, args, stage + label, video_frames);
                 return issue.isEmpty() ? check_video(result) : issue;

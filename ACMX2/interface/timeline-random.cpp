@@ -5,13 +5,14 @@
 #include <algorithm>
 
 namespace acmxvk::timeline {
-    QStringList available_random_shaders(const QString &library, const QStringList &manifest) {
-        const QDir dir(library);
+    QStringList available_random_shaders(const Project &project, const QStringList &manifest) {
         QStringList result;
         for (const auto &name : manifest) {
             if (!name.endsWith(".spv", Qt::CaseInsensitive) || QDir::isAbsolutePath(name) || QDir::fromNativeSeparators(name).split('/').contains(".."))
                 continue;
-            if (QFileInfo(dir.filePath(name)).isFile())
+            const auto prefix = shader_prefix(name);
+            const auto path = project.library_path(prefix);
+            if (!path.isEmpty() && QFileInfo(QDir(path).filePath(name.mid(prefix.size()))).isFile())
                 result.append(name);
         }
         result.removeDuplicates();

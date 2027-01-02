@@ -4,10 +4,10 @@
 
 class QWidget;
 class QLineEdit;
-class QListView;
+class QAbstractItemView;
 
 namespace acmxvk::timeline {
-    QLineEdit *shader_search_box(QListView *results);
+    QLineEdit *shader_search_box(QAbstractItemView *results);
     bool browse_shaders(QWidget *parent, const Project &project, int frame, const Tools &tools, const QStringList &shaders,
                         const ToolLog &log, QStringList &chain);
     bool edit_random_effects(QWidget *parent, Project &project, int index, const QStringList &shaders, int &first, int end, bool &preview);

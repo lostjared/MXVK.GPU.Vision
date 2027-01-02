@@ -112,7 +112,7 @@ namespace acmxvk::timeline {
         const auto check = [&] {
             Clip target = current.clip;
             target.copy_effects(selected.clip, keys->isChecked());
-            issue = check_effect_assets(target, project.library, tools);
+            issue = check_effect_assets(target, project, tools);
             notice->setStyleSheet(issue.isEmpty() ? "color:#aebfd4;" : "color:#ffc070;");
             notice->setText(issue.isEmpty() ? "Presets reference the current shader library and external model files. Media, trims, audio and export settings stay unchanged." : "Render warning  /  " + issue);
             if (issue.isEmpty() && !target.morph_shaders.isEmpty() && !target.morphing())

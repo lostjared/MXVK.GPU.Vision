@@ -7,7 +7,7 @@ namespace acmxvk::timeline {
     bool edit_random_effects(QWidget *parent, Project &project, int index, const QStringList &shaders, int &first, int end, bool &preview) {
         if (index < 0 || index >= project.clips.size())
             return false;
-        const auto available = available_random_shaders(project.library, shaders);
+        const auto available = available_random_shaders(project, shaders);
         if (available.isEmpty()) {
             QMessageBox::information(parent, "Random FX", "Choose a library with compiled shaders in the Shader chain tab first.");
             return false;

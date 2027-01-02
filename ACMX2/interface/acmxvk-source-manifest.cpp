@@ -1,4 +1,5 @@
 #include "acmxvk-source-manifest.hpp"
+#include "../shader_selection_shm.hpp"
 
 #include <QDir>
 #include <QDirIterator>
@@ -64,7 +65,7 @@ namespace {
         return true;
     }
 
-    bool scan_slots(const QString &path, QHash<int, QString> &slotNames, QHash<QString, int> &nameSlots, QString &error) {
+    bool scan_slots(const QString &path, QHash<int, QString> &slotNames, QHash<QString, int> &nameSlots, const acmx2::CustomUniformMerge &imported, QString &error) {
         QFile file(path);
         if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
             error = QObject::tr("Cannot read %1: %2").arg(path, file.errorString());
@@ -82,6 +83,12 @@ namespace {
             const int vector = match.captured(2).toInt();
             const int component = QStringLiteral("xyzw").indexOf(match.captured(3));
             const int slot = vector * 4 + component;
+            // Shaders can use local aliases for the same vector component.
+            // The imported manifest owns its slider names and fixed slots.
+            if (slot < imported.uniforms.size())
+                continue;
+            if (std::any_of(imported.conflicts.cbegin(), imported.conflicts.cend(), [&](const auto &item) { return item.name == name && item.slot == slot; }))
+                continue;
             if (slotNames.contains(slot) && slotNames.value(slot) != name) {
                 error = QObject::tr("Custom-uniform slot %1 is both %2 and %3 (%4)").arg(slot).arg(slotNames.value(slot), name, path);
                 return false;
@@ -103,7 +110,7 @@ namespace {
 } // namespace
 
 namespace acmx2 {
-    static bool create_acmxvk_source_manifest_impl(const QString &rootDirectory, const QString &requestedOutputPath, const QStringList *includedShaders, AcmxvkSourceManifestResult &result, QString &error) {
+    static bool create_acmxvk_source_manifest_impl(const QString &rootDirectory, const QString &requestedOutputPath, const QStringList *includedShaders, AcmxvkSourceManifestResult &result, QString &error, const CustomUniformMerge &imported = {}) {
         result = {};
         error.clear();
 
@@ -137,7 +144,13 @@ namespace acmx2 {
             }
         }
 
-        QHash<int, QString> slotNames = default_slot_names();
+        const auto defaults = default_slot_names();
+        QHash<int, QString> slotNames;
+        if (imported.uniforms.isEmpty())
+            slotNames = defaults;
+        else
+            for (const auto &uniform : imported.uniforms)
+                slotNames.insert(uniform.slot, uniform.name);
         QHash<QString, int> nameSlots;
         for (auto it = slotNames.constBegin(); it != slotNames.constEnd(); ++it)
             nameSlots.insert(it.value(), it.key());
@@ -165,7 +178,7 @@ namespace acmx2 {
                 fragmentFiles.append(relative);
             }
             discoveredFiles.insert(relative);
-            if (!scan_slots(absolutePath, slotNames, nameSlots, error))
+            if (!scan_slots(absolutePath, slotNames, nameSlots, imported, error))
                 return false;
         }
 
@@ -206,7 +219,13 @@ namespace acmx2 {
         int maximumSlot = 0;
         for (auto it = slotNames.constBegin(); it != slotNames.constEnd(); ++it)
             maximumSlot = std::max(maximumSlot, it.key());
+        if (maximumSlot >= static_cast<int>(ipc::kShaderSelectionMaxCustomUniforms)) {
+            error = QObject::tr("Custom-uniform slot %1 exceeds the library limit.").arg(maximumSlot);
+            return false;
+        }
         for (int slot = 0; slot <= maximumSlot; ++slot) {
+            if (!slotNames.contains(slot) && defaults.contains(slot) && !nameSlots.contains(defaults.value(slot)))
+                slotNames.insert(slot, defaults.value(slot));
             if (!slotNames.contains(slot)) {
                 error = QObject::tr("No custom-uniform name was found for slot %1").arg(slot);
                 return false;
@@ -216,6 +235,8 @@ namespace acmx2 {
         QHash<QString, UniformMetadata> metadata = default_metadata();
         if (!read_existing_metadata(outputPath, metadata, error))
             return false;
+        for (const auto &uniform : imported.uniforms)
+            metadata.insert(uniform.name, {uniform.minimum, uniform.maximum, uniform.step, uniform.value});
 
         QJsonObject customUniforms;
         for (int slot = 0; slot <= maximumSlot; ++slot) {
@@ -258,7 +279,9 @@ namespace acmx2 {
         return true;
     }
 
-    bool create_acmxvk_source_manifest(const QString &rootDirectory, const QString &outputPath, AcmxvkSourceManifestResult &result, QString &error) { return create_acmxvk_source_manifest_impl(rootDirectory, outputPath, nullptr, result, error); }
+    bool create_acmxvk_source_manifest(const QString &rootDirectory, const QString &outputPath, AcmxvkSourceManifestResult &result, QString &error, const CustomUniformMerge &imported) {
+        return create_acmxvk_source_manifest_impl(rootDirectory, outputPath, nullptr, result, error, imported);
+    }
 
     bool create_acmxvk_source_manifest_for_shaders(const QString &rootDirectory, const QStringList &shaderFiles, const QString &outputPath, AcmxvkSourceManifestResult &result, QString &error) { return create_acmxvk_source_manifest_impl(rootDirectory, outputPath, &shaderFiles, result, error); }
 } // namespace acmx2

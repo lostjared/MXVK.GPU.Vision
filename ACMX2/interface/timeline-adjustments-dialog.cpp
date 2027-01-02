@@ -231,7 +231,7 @@ namespace acmxvk::timeline {
             EffectPreset loaded;
             auto error = loaded.load(path);
             if (error.isEmpty())
-                error = check_effect_assets(loaded.clip, project.library, tools);
+                error = check_effect_assets(loaded.clip, project, tools);
             if (!error.isEmpty()) {
                 QMessageBox::warning(&dialog, "Adjustment preset", error);
                 return;

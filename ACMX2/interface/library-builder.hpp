@@ -6,8 +6,9 @@
  * @brief Dialog for assembling portable shader libraries.
  */
 
-#include "backend.hpp"
+#include "shader-manifest.hpp"
 #include <QDialog>
+#include <QSet>
 #include <QStringList>
 
 class QCheckBox;
@@ -25,6 +26,10 @@ class LibraryBuilderDialog : public QDialog {
     explicit LibraryBuilderDialog(acmx2::Backend backend, QWidget *parent = nullptr);
     /// @brief Return the backend whose source format this dialog exports.
     acmx2::Backend selectedBackend() const;
+    /// @brief Import a shader folder using the current subfolder option.
+    void addDirectory(const QString &directory);
+    /// @brief Snapshot the slider layout for export in folder import order.
+    acmx2::CustomUniformMerge mergedUniforms() const;
 
   signals:
     /// @brief Emitted after a complete library has been exported successfully.
@@ -40,11 +45,18 @@ class LibraryBuilderDialog : public QDialog {
     void updateControls();
 
   private:
+    struct UniformPack {
+        QString directory;
+        QSet<QString> sources;
+        QList<acmx2::CustomUniformDefinition> uniforms;
+    };
+    bool importUniforms(const QString &directory, const QStringList &files, bool replace);
     bool addShader(const QString &filePath, bool showErrors = true);
     int addShaderFiles(const QStringList &filePaths);
     QString shaderFilter() const;
     QStringList selectedSourcePaths() const;
 
+    QList<UniformPack> uniformPacks;
     QListWidget *shaderList = nullptr;
     QLabel *summaryLabel = nullptr;
     QCheckBox *recursiveCheck = nullptr;

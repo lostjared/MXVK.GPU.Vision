@@ -129,16 +129,18 @@ when you close the editor. Timeline editing is exclusive to MXVK GPU Vision.
    Use [**Speed...**](#playback-speed-and-reverse-video) to retime a clip
    or play it backwards. Drag clips to reorder them. Duplicate, delete, undo and redo work on the
    sequence without modifying the source files.
-4. Select a section. In **Shader chain**, type any part of a shader name to
-   filter the results as you type. Search ignores capitalization. Use the
-   arrow keys and **Enter** to add a match, double-click it, or select it and
-   click **Add pass**. Press **Esc** in the search box to clear the filter.
-   The lower list shows the clip's passes in order. Use **Up** and **Down**
-   to reorder them. **Use live chain** copies
-   the active pre-passes and selected shader. The compiled library is shared
-   by the project. Use **Playback > Build** in the launcher to compile a source
-   library before selecting it. An empty chain leaves the video unchanged
-   unless DNN or CUDA processing is selected.
+4. Select a section. In **Shader chain**, click **Add library...** for each
+   compiled library you want to use. Compile sources with **Playback > Build**
+   in the launcher first. Click a library name to expand or collapse it.
+   Press **Ctrl+F** and type part of a shader name to reveal matches across
+   all libraries. Search ignores capitalization. Use the arrow keys and
+   **Enter**, double-click a shader, or click **+ Add pass** to append it.
+   **Esc** clears the filter. The lower list identifies each pass by library
+   and filename. Use **Up** and **Down** to change the order.
+   Right-click a library to replace it or remove it when unused.
+   **Use live chain** copies the active pre-passes and selected shader.
+   An empty chain leaves the video unchanged unless DNN or CUDA processing
+   is selected.
 5. **DNN / GPU** accepts an edge or human segmentation ONNX model, a generic
    ONNX YAML configuration, or comma-separated CUDA filter indices. These
    require the matching engine build features. **Copy FX** and **Paste FX**
@@ -146,7 +148,7 @@ when you close the editor. Timeline editing is exclusive to MXVK GPU Vision.
 6. **Preview effects** renders up to five seconds from the playhead in the
    background. **Save** writes a separate `.acmxtimeline` JSON file.
    It stores paths relative to the project when possible. Keep the referenced
-   videos, compiled library, and model files available when reopening it.
+   videos, compiled libraries, and model files available when reopening it.
 7. **Render MP4** (or the chosen container) exports the full timeline.
    Use [**Render region**](#render-a-region) to export a shorter section.
    Choose a new filename. The editor tests the export settings with a short encode,
@@ -158,6 +160,9 @@ layers to apply effects across cuts. A1 carries linked source audio.
 A2 and A3 hold independent audio clips.
 Shader time and history restart at each cut. Previews and region exports
 start the shader clock at the selected position with fresh texture history.
+Passes from different libraries keep independent uniforms and keyframes.
+Each change of library in a chain adds a separate render step with its own
+texture history. Consecutive passes from one library run together.
 Projects support up to 24 hours. Allow disk space beside the destination for
 lossless FFV1 intermediates, which can be substantially larger than the input.
 
@@ -504,7 +509,8 @@ still export immediately.
 
 These settings belong to the timeline project. The live **Session** dialog
 and its saved preferences stay separate. **OK** applies changes as a single
-undoable edit. The editor opens project versions 1 through 14. Freeze frames
+undoable edit. The editor opens project versions 1 through 15. Multiple
+shader libraries require version 15. Freeze frames
 and still images require version 14. Playback
 speed and reverse require version 13. Named markers and regions require
 version 12. Projects save in the earliest

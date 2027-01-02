@@ -15,6 +15,7 @@ namespace acmxvk::timeline {
         int video_end = -1;
         int audio_end = -1;
         bool library = false;
+        QSet<QString> shaders;
         bool image = false;
         bool required = false;
         Media video;
@@ -35,7 +36,6 @@ namespace acmxvk::timeline {
       private:
         int fps;
         QMap<QString, MediaLink> links;
-        QSet<QString> shaders;
         QString check(MediaLink &link) const;
     };
 
